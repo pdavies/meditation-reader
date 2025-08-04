@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2 } from "lucide-react"
+import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -44,6 +44,11 @@ export default function LibraryPage() {
   const playMeditation = (meditation: Meditation) => {
     sessionStorage.setItem("currentMeditation", JSON.stringify(meditation))
     router.push("/player")
+  }
+
+  const editMeditation = (meditation: Meditation) => {
+    sessionStorage.setItem("editMeditation", JSON.stringify(meditation))
+    router.push(`/editor?editId=${meditation.id}`)
   }
 
   const formatDate = (dateString: string) => {
@@ -130,6 +135,9 @@ export default function LibraryPage() {
                       <Button onClick={() => playMeditation(meditation)} className="flex-1" size="sm">
                         <Play className="w-4 h-4 mr-2" />
                         Play
+                      </Button>
+                      <Button onClick={() => editMeditation(meditation)} variant="outline" size="sm">
+                        <Edit className="w-4 h-4" />
                       </Button>
                       <Button onClick={() => deleteMeditation(meditation.id)} variant="outline" size="sm">
                         <Trash2 className="w-4 h-4" />

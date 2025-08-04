@@ -7,8 +7,8 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ArrowLeft, Clock, MessageSquare, Play, Save, Trash2 } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useState, useEffect } from "react"
 
 interface MeditationBlock {
   id: string
@@ -27,9 +27,26 @@ interface Meditation {
 
 export default function EditorPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const editId = searchParams.get("editId")
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [blocks, setBlocks] = useState<MeditationBlock[]>([])
+
+  useEffect(() => {
+    if (editId) {
+      const meditations = JSON.parse(localStorage.getItem("meditations") || "[]")
+      const meditation = meditations.find((m: Meditation) => m.id === editId)
+      if (meditation) {
+        setTitle(meditation.title)
+        setDescription(meditation.description)
+        setBlocks(meditation.blocks)
+      } else {
+        // If no edit data found, redirect to library
+        router.push("/library")
+      }
+    }
+  }, [editId, router])
 
   const addTextBlock = () => {
     const newBlock: MeditationBlock = {
@@ -64,26 +81,39 @@ export default function EditorPage() {
       return
     }
 
-    const meditation: Meditation = {
-      id: Date.now().toString(),
-      title: title.trim(),
-      description: description.trim(),
-      blocks,
-      createdAt: new Date().toISOString(),
-    }
-
-    // Save to localStorage
     const existingMeditations = JSON.parse(localStorage.getItem("meditations") || "[]")
-    existingMeditations.push(meditation)
-    localStorage.setItem("meditations", JSON.stringify(existingMeditations))
 
-    alert("Meditation saved successfully!")
+    if (editId) {
+      // Update existing meditation
+      const updatedMeditations = existingMeditations.map((m: Meditation) =>
+        m.id === editId
+          ? {
+              ...m,
+              title: title.trim(),
+              description: description.trim(),
+              blocks,
+            }
+          : m,
+      )
+      localStorage.setItem("meditations", JSON.stringify(updatedMeditations))
+    } else {
+      // Create new meditation
+      const meditation: Meditation = {
+        id: Date.now().toString(),
+        title: title.trim(),
+        description: description.trim(),
+        blocks,
+        createdAt: new Date().toISOString(),
+      }
+      existingMeditations.push(meditation)
+      localStorage.setItem("meditations", JSON.stringify(existingMeditations))
+    }
     router.push("/library")
   }
 
   const previewMeditation = () => {
     if (blocks.length === 0) {
-      alert("Please add some blocks to preview")
+      alert("The script is empty. There is nothing to preview!")
       return
     }
 
@@ -116,7 +146,7 @@ export default function EditorPage() {
               Back to Home
             </Button>
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900">Meditation Editor</h1>
+          <h1 className="text-3xl font-bold text-gray-900">{editId ? "Edit Meditation" : "Meditation Editor"}</h1>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
@@ -234,7 +264,7 @@ export default function EditorPage() {
                 </Button>
                 <Button onClick={saveMeditation} className="w-full">
                   <Save className="w-4 h-4 mr-2" />
-                  Save Meditation
+                  {editId ? "Update" : "Save"} Meditation
                 </Button>
               </CardContent>
             </Card>
