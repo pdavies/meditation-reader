@@ -1,10 +1,12 @@
 "use client"
 
+import type React from "react"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit } from "lucide-react"
+import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 
 interface MeditationBlock {
@@ -24,6 +26,8 @@ interface Meditation {
 
 export default function LibraryPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const showImportExport = searchParams.get("dev") === "true"
   const [meditations, setMeditations] = useState<Meditation[]>([])
 
   useEffect(() => {
@@ -69,6 +73,98 @@ export default function LibraryPage() {
     return blocks.filter((b) => b.type === "pause").reduce((sum, b) => sum + (b.duration || 0), 0)
   }
 
+  const exportMeditations = () => {
+    const dataStr = JSON.stringify(meditations, null, 2)
+    const dataBlob = new Blob([dataStr], { type: "application/json" })
+    const url = URL.createObjectURL(dataBlob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `meditations-${new Date().toISOString().split("T")[0]}.json`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
+  const importMeditations = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        const importedData = JSON.parse(e.target?.result as string)
+
+        // Validate the imported data structure
+        if (!Array.isArray(importedData)) {
+          alert("Invalid file format. Expected an array of meditations.")
+          return
+        }
+
+        // Validate each meditation object
+        const validMeditations = importedData.filter((item: any) => {
+          return (
+            item &&
+            typeof item.id === "string" &&
+            typeof item.title === "string" &&
+            typeof item.description === "string" &&
+            Array.isArray(item.blocks) &&
+            typeof item.createdAt === "string"
+          )
+        })
+
+        if (validMeditations.length === 0) {
+          alert("No valid meditations found in the file.")
+          return
+        }
+
+        // Create a map of existing meditations by ID for efficient lookup
+        const existingMeditationsMap = new Map(meditations.map((m) => [m.id, m]))
+        let overwrittenCount = 0
+        let newCount = 0
+
+        // Process imported meditations - overwrite existing or add new
+        const processedMeditations = validMeditations.map((meditation: Meditation) => {
+          if (existingMeditationsMap.has(meditation.id)) {
+            overwrittenCount++
+            // Keep the original creation date for existing meditations
+            const existingMeditation = existingMeditationsMap.get(meditation.id)!
+            return {
+              ...meditation,
+              createdAt: existingMeditation.createdAt,
+            }
+          } else {
+            newCount++
+            return meditation
+          }
+        })
+
+        // Merge: keep existing meditations not in import, add/update from import
+        const updatedMeditations = [
+          ...meditations.filter((m) => !processedMeditations.some((pm) => pm.id === m.id)),
+          ...processedMeditations,
+        ]
+
+        setMeditations(updatedMeditations)
+        localStorage.setItem("meditations", JSON.stringify(updatedMeditations))
+
+        // Show detailed import results
+        let message = `Import completed!\n`
+        if (newCount > 0) message += `• ${newCount} new meditation(s) added\n`
+        if (overwrittenCount > 0) message += `• ${overwrittenCount} existing meditation(s) updated`
+
+        alert(message)
+      } catch (error) {
+        console.error("Import error:", error)
+        alert("Error reading file. Please make sure it's a valid JSON file.")
+      }
+    }
+    reader.readAsText(file)
+
+    // Reset the input
+    event.target.value = ""
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
@@ -89,6 +185,34 @@ export default function LibraryPage() {
             </Button>
           </Link>
         </div>
+
+        {showImportExport && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Import/Export</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-4">
+                <Button onClick={exportMeditations} variant="outline" disabled={meditations.length === 0}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export All ({meditations.length})
+                </Button>
+                <div>
+                  <input type="file" accept=".json" onChange={importMeditations} className="hidden" id="import-file" />
+                  <Button asChild variant="outline">
+                    <label htmlFor="import-file" className="cursor-pointer">
+                      <Upload className="w-4 h-4 mr-2" />
+                      Import JSON
+                    </label>
+                  </Button>
+                </div>
+              </div>
+              <p className="text-sm text-gray-600 mt-2">
+                Export your meditations as JSON or import from a previously exported file.
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
         {meditations.length === 0 ? (
           <Card className="max-w-md mx-auto">
