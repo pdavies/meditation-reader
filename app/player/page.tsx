@@ -8,17 +8,21 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 
-type MeditationBlock = {
+type TextBlock = {
   id: string
   type: "text"
   content: string
-} | {
+}
+
+type PauseBlock = {
   id: string
   type: "pause"
   duration: number
 }
 
-interface Meditation {
+export type MeditationBlock = TextBlock | PauseBlock
+
+export interface Meditation {
   id: string
   title: string
   description: string

@@ -8,21 +8,7 @@ import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Up
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
-
-interface MeditationBlock {
-  id: string
-  type: "text" | "pause"
-  content: string
-  duration?: number
-}
-
-interface Meditation {
-  id: string
-  title: string
-  description: string
-  blocks: MeditationBlock[]
-  createdAt: string
-}
+import { Meditation, MeditationBlock } from "@/app/player/page"
 
 export default function LibraryPage() {
   const router = useRouter()
@@ -51,7 +37,6 @@ export default function LibraryPage() {
   }
 
   const editMeditation = (meditation: Meditation) => {
-    sessionStorage.setItem("editMeditation", JSON.stringify(meditation))
     router.push(`/editor?editId=${meditation.id}`)
   }
 
@@ -102,7 +87,7 @@ export default function LibraryPage() {
         }
 
         // Validate each meditation object
-        const validMeditations = importedData.filter((item: any) => {
+        const validMeditations = importedData.filter((item: Meditation) => {
           return (
             item &&
             typeof item.id === "string" &&

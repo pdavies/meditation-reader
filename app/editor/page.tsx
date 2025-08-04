@@ -9,21 +9,7 @@ import { ArrowLeft, Clock, MessageSquare, Play, Save, Trash2 } from "lucide-reac
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useEffect } from "react"
-
-interface MeditationBlock {
-  id: string
-  type: "text" | "pause"
-  content: string
-  duration?: number // in seconds for pause blocks
-}
-
-interface Meditation {
-  id: string
-  title: string
-  description: string
-  blocks: MeditationBlock[]
-  createdAt: string
-}
+import { Meditation, MeditationBlock } from "@/app/player/page"
 
 export default function EditorPage() {
   const router = useRouter()
@@ -61,14 +47,13 @@ export default function EditorPage() {
     const newBlock: MeditationBlock = {
       id: Date.now().toString(),
       type: "pause",
-      content: "",
       duration: 60, // default 1 minute
     }
     setBlocks([...blocks, newBlock])
   }
 
-  const updateBlock = (id: string, updates: Partial<MeditationBlock>) => {
-    setBlocks(blocks.map((block) => (block.id === id ? { ...block, ...updates } : block)))
+  const updateBlock = (id: string, update: Partial<MeditationBlock>) => {
+    setBlocks(blocks.map((block) => (block.id === id ? { ...block, ...update as MeditationBlock } : block)))
   }
 
   const deleteBlock = (id: string) => {
