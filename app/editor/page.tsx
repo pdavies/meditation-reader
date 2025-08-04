@@ -11,6 +11,13 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
 
+function formatDuration(seconds: number) {
+  seconds = Math.round(seconds)
+  const mins = Math.floor(seconds / 60)
+  const secs = seconds % 60
+  return `${mins}:${secs.toString().padStart(2, "0")}`
+}
+
 export default function EditorPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -115,11 +122,8 @@ export default function EditorPage() {
     router.push("/player?preview=true")
   }
 
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins}:${secs.toString().padStart(2, "0")}`
-  }
+  const estSpeakingTime = blocks.filter((b) => b.type === "text").reduce((sum, b) => sum + b.content.length, 0) / 10
+  const pauseTime = blocks.filter((b) => b.type === "pause").reduce((sum, b) => sum + b.duration, 0)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
@@ -165,31 +169,21 @@ export default function EditorPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Script Blocks</CardTitle>
-                <div className="flex gap-2">
-                  <Button onClick={addTextBlock} size="sm">
-                    <MessageSquare className="w-4 h-4 mr-2" />
-                    Add Text
-                  </Button>
-                  <Button onClick={addPauseBlock} variant="outline" size="sm">
-                    <Clock className="w-4 h-4 mr-2" />
-                    Add Pause
-                  </Button>
-                </div>
+                <CardTitle>Script</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
                 {blocks.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>No blocks yet. Add some text or pause blocks to get started.</p>
+                    <p>Click one of the buttons below to get started.</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {blocks.map((block, index) => (
+                    {blocks.map((block) => (
                       <div key={block.id} className="border rounded-lg p-4 bg-white">
                         <div className="flex items-center justify-between mb-3">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-500">Block {index + 1}</span>
+                            {/* <span className="text-sm font-medium text-gray-500">Block {index + 1}</span> */}
                             {block.type === "text" ? (
                               <MessageSquare className="w-4 h-4 text-blue-600" />
                             ) : (
@@ -206,25 +200,24 @@ export default function EditorPage() {
                           <Textarea
                             value={block.content}
                             onChange={(e) => updateBlock(block.id, { content: e.target.value })}
-                            placeholder="Enter guidance text..."
+                            placeholder="Enter text to be spoken..."
                             rows={3}
                           />
                         ) : (
                           <div className="space-y-2">
-                            <Label>Pause Duration</Label>
                             <div className="flex items-center gap-4">
                               <Input
                                 type="number"
-                                value={block.duration || 60}
+                                value={block.duration || ""}
                                 onChange={(e) =>
-                                  updateBlock(block.id, { duration: Number.parseInt(e.target.value) || 60 })
+                                  updateBlock(block.id, { duration: Number.parseInt(e.target.value) || 0 })
                                 }
                                 min="1"
                                 max="3600"
                                 className="w-24"
                               />
                               <span className="text-sm text-gray-600">
-                                seconds ({formatDuration(block.duration || 60)})
+                                seconds ({formatDuration(block.duration)})
                               </span>
                             </div>
                           </div>
@@ -233,6 +226,16 @@ export default function EditorPage() {
                     ))}
                   </div>
                 )}
+                <div className="flex gap-2">
+                  <Button onClick={addTextBlock} size="sm">
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    Add speech
+                  </Button>
+                  <Button onClick={addPauseBlock} variant="outline" size="sm">
+                    <Clock className="w-4 h-4 mr-2" />
+                    Add pause
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -249,7 +252,7 @@ export default function EditorPage() {
                 </Button>
                 <Button onClick={saveMeditation} className="w-full">
                   <Save className="w-4 h-4 mr-2" />
-                  {editId ? "Update" : "Save"} Meditation
+                  Save
                 </Button>
               </CardContent>
             </Card>
@@ -260,7 +263,7 @@ export default function EditorPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
+                  {/* <div className="flex justify-between">
                     <span>Total blocks:</span>
                     <span className="font-medium">{blocks.length}</span>
                   </div>
@@ -271,13 +274,23 @@ export default function EditorPage() {
                   <div className="flex justify-between">
                     <span>Pause blocks:</span>
                     <span className="font-medium">{blocks.filter((b) => b.type === "pause").length}</span>
+                  </div> */}
+                  <div className="flex justify-between">
+                    <span>Approximate speaking time:</span>
+                    <span className="font-medium">
+                      {formatDuration(estSpeakingTime)}
+                    </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Total pause time:</span>
+                    <span>Pause time:</span>
                     <span className="font-medium">
-                      {formatDuration(
-                        blocks.filter((b) => b.type === "pause").reduce((sum, b) => sum + (b.duration || 0), 0),
-                      )}
+                      {formatDuration(pauseTime)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Approximate total time:</span>
+                    <span className="font-medium">
+                      {formatDuration(estSpeakingTime + pauseTime)}
                     </span>
                   </div>
                 </div>
