@@ -30,6 +30,24 @@ export interface Meditation {
   createdAt: string
 }
 
+export function createUtterance(text: string, voices: SpeechSynthesisVoice[]) {
+  const utterance = new SpeechSynthesisUtterance(text.trim())
+    
+  // Find preferred voice
+  const preferredVoice =
+    voices.find((voice) => voice.lang.startsWith("en") && voice.name.includes("Nicky")) ||
+    voices.find((voice) => voice.lang.startsWith("en")) ||
+    voices[0]
+
+  if (preferredVoice) utterance.voice = preferredVoice
+
+  utterance.rate = 0.8
+  utterance.pitch = 1
+  utterance.volume = 1
+
+  return utterance
+}
+
 type PlayState = "idle" | "playing" | "paused" | "finished"
 
 export default function PlayerPage() {
@@ -77,19 +95,7 @@ export default function PlayerPage() {
   const createSpeechUtterance = useCallback((text: string, onUtteranceEnd: () => void) => {
     if (!speechSynthesis) return null
 
-    const utterance = new SpeechSynthesisUtterance(text.trim())
-    
-    // Find preferred voice
-    const preferredVoice =
-      voices.find((voice) => voice.lang.startsWith("en") && voice.name.includes("Nicky")) ||
-      voices.find((voice) => voice.lang.startsWith("en")) ||
-      voices[0]
-
-    if (preferredVoice) utterance.voice = preferredVoice
-
-    utterance.rate = 0.8
-    utterance.pitch = 1
-    utterance.volume = 1
+    const utterance = createUtterance(text, voices)
 
     // utterance.onstart = () => setSpeechError(null)
     utterance.onend = onUtteranceEnd
@@ -124,15 +130,14 @@ export default function PlayerPage() {
 
       const loadVoices = () => setVoices(synth.getVoices())
 
+      // This is not LLM verbosity, the Speech Synthesis API takes time to warm up and return voices
       if (synth.getVoices().length > 0) {
         loadVoices()
       } else {
         synth.addEventListener("voiceschanged", loadVoices)
       }
 
-      return () => {
-        synth.removeEventListener("voiceschanged", loadVoices)
-      }
+      return () => synth.removeEventListener("voiceschanged", loadVoices)
     } else {
       setSpeechError("Speech synthesis is not supported in this browser")
     }
