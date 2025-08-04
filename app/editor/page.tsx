@@ -5,17 +5,115 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { ArrowLeft, Clock, MessageSquare, Play, Save, Trash2 } from "lucide-react"
+import { ArrowLeft, Clock, MessageSquare, Play, Save, Trash2, GripVertical } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import {
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 function formatDuration(seconds: number) {
   seconds = Math.round(seconds)
   const mins = Math.floor(seconds / 60)
   const secs = seconds % 60
   return `${mins}:${secs.toString().padStart(2, "0")}`
+}
+
+interface SortableItemProps {
+  block: MeditationBlock;
+  updateBlock: (id: string, update: Partial<MeditationBlock>) => void;
+  deleteBlock: (id: string) => void;
+}
+
+function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: block.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`border rounded-lg p-4 bg-white ${isDragging ? 'shadow-lg' : ''}`}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing p-1 hover:bg-gray-100 rounded"
+          >
+            <GripVertical className="w-4 h-4 text-gray-400" />
+          </div>
+          {block.type === "text" ? (
+            <MessageSquare className="w-4 h-4 text-blue-600" />
+          ) : (
+            <Clock className="w-4 h-4 text-green-600" />
+          )}
+          <span className="text-sm font-medium capitalize">{block.type}</span>
+        </div>
+        <Button onClick={() => deleteBlock(block.id)} variant="ghost" size="sm">
+          <Trash2 className="w-4 h-4" />
+        </Button>
+      </div>
+
+      {block.type === "text" ? (
+        <Textarea
+          value={block.content}
+          onChange={(e) => updateBlock(block.id, { content: e.target.value })}
+          placeholder="Enter text to be spoken..."
+          rows={3}
+        />
+      ) : (
+        <div className="space-y-2">
+          <div className="flex items-center gap-4">
+            <Input
+              type="number"
+              value={block.duration || ""}
+              onChange={(e) =>
+                updateBlock(block.id, { duration: Number.parseInt(e.target.value) || 0 })
+              }
+              min="1"
+              max="3600"
+              className="w-24"
+            />
+            <span className="text-sm text-gray-600">
+              seconds ({formatDuration(block.duration)})
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function EditorPage() {
@@ -25,6 +123,26 @@ export default function EditorPage() {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [blocks, setBlocks] = useState<MeditationBlock[]>([])
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  )
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      setBlocks((items) => {
+        const oldIndex = items.findIndex((item) => item.id === active.id);
+        const newIndex = items.findIndex((item) => item.id === over.id);
+
+        return arrayMove(items, oldIndex, newIndex);
+      });
+    }
+  }
 
   useEffect(() => {
     if (editId) {
@@ -178,53 +296,27 @@ export default function EditorPage() {
                     <p>Click one of the buttons below to get started.</p>
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    {blocks.map((block) => (
-                      <div key={block.id} className="border rounded-lg p-4 bg-white">
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center gap-2">
-                            {/* <span className="text-sm font-medium text-gray-500">Block {index + 1}</span> */}
-                            {block.type === "text" ? (
-                              <MessageSquare className="w-4 h-4 text-blue-600" />
-                            ) : (
-                              <Clock className="w-4 h-4 text-green-600" />
-                            )}
-                            <span className="text-sm font-medium capitalize">{block.type}</span>
-                          </div>
-                          <Button onClick={() => deleteBlock(block.id)} variant="ghost" size="sm">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-
-                        {block.type === "text" ? (
-                          <Textarea
-                            value={block.content}
-                            onChange={(e) => updateBlock(block.id, { content: e.target.value })}
-                            placeholder="Enter text to be spoken..."
-                            rows={3}
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext
+                      items={blocks.map(block => block.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-4">
+                        {blocks.map((block) => (
+                          <SortableItem
+                            key={block.id}
+                            block={block}
+                            updateBlock={updateBlock}
+                            deleteBlock={deleteBlock}
                           />
-                        ) : (
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-4">
-                              <Input
-                                type="number"
-                                value={block.duration || ""}
-                                onChange={(e) =>
-                                  updateBlock(block.id, { duration: Number.parseInt(e.target.value) || 0 })
-                                }
-                                min="1"
-                                max="3600"
-                                className="w-24"
-                              />
-                              <span className="text-sm text-gray-600">
-                                seconds ({formatDuration(block.duration)})
-                              </span>
-                            </div>
-                          </div>
-                        )}
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </SortableContext>
+                  </DndContext>
                 )}
                 <div className="flex gap-2">
                   <Button onClick={addTextBlock} size="sm">
