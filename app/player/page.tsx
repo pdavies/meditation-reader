@@ -7,6 +7,7 @@ import { ArrowLeft, Pause, Play, SkipForward, Square, AlertCircle } from "lucide
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
+import { createUtterance } from "@/lib/speech-synthesis"
 
 type TextBlock = {
   id: string
@@ -28,24 +29,6 @@ export interface Meditation {
   description: string
   blocks: MeditationBlock[]
   createdAt: string
-}
-
-export function createUtterance(text: string, voices: SpeechSynthesisVoice[]) {
-  const utterance = new SpeechSynthesisUtterance(text.trim())
-    
-  // Find preferred voice
-  const preferredVoice =
-    voices.find((voice) => voice.lang.startsWith("en") && voice.name.includes("Nicky")) ||
-    voices.find((voice) => voice.lang.startsWith("en")) ||
-    voices[0]
-
-  if (preferredVoice) utterance.voice = preferredVoice
-
-  utterance.rate = 0.8
-  utterance.pitch = 1
-  utterance.volume = 1
-
-  return utterance
 }
 
 type PlayState = "idle" | "playing" | "paused" | "finished"
