@@ -4,7 +4,7 @@ import type React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload } from "lucide-react"
+import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload, Settings } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -163,12 +163,20 @@ export default function LibraryPage() {
             </Link>
             <h1 className="text-3xl font-bold text-gray-900">Meditation Library</h1>
           </div>
-          <Link href="/editor">
-            <Button>
-              <Plus className="w-4 h-4 mr-2" />
-              New Meditation
-            </Button>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/settings">
+              <Button variant="outline" size="sm">
+                <Settings className="w-4 h-4 mr-2" />
+                Audio Settings
+              </Button>
+            </Link>
+            <Link href="/editor">
+              <Button>
+                <Plus className="w-4 h-4 mr-2" />
+                New Meditation
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {showImportExport && (

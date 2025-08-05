@@ -1,0 +1,253 @@
+"use client"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { ArrowLeft, Save, TestTube, Check, AlertCircle } from "lucide-react"
+import Link from "next/link"
+import { useEffect, useState } from "react"
+import { AppSettings, SettingsManager } from "@/lib/settings"
+import { AudioService } from "@/lib/audio-service"
+
+export default function SettingsPage() {
+  const [settings, setSettings] = useState<AppSettings | null>(null)
+  const [apiKey, setApiKey] = useState("")
+  const [isSaving, setIsSaving] = useState(false)
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null)
+  const [isTesting, setIsTesting] = useState(false)
+
+  useEffect(() => {
+    const currentSettings = SettingsManager.getSettings()
+    setSettings(currentSettings)
+    setApiKey(currentSettings.openaiApiKey || "")
+  }, [])
+
+  const handleSave = async () => {
+    if (!settings) return
+
+    setIsSaving(true)
+    try {
+      const updatedSettings = SettingsManager.updateSettings({
+        ...settings,
+        openaiApiKey: apiKey.trim() || undefined,
+      })
+      setSettings(updatedSettings)
+      setTestResult({ success: true, message: "Settings saved successfully!" })
+      
+      // Clear success message after 3 seconds
+      setTimeout(() => setTestResult(null), 3000)
+    } catch (error) {
+      setTestResult({ 
+        success: false, 
+        message: `Failed to save settings: ${error instanceof Error ? error.message : 'Unknown error'}` 
+      })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleTestOpenAI = async () => {
+    if (!apiKey.trim()) {
+      setTestResult({ success: false, message: "Please enter an API key first" })
+      return
+    }
+
+    setIsTesting(true)
+    setTestResult(null)
+
+    try {
+      // Temporarily update settings for testing
+      const tempSettings = { ...settings!, openaiApiKey: apiKey.trim() }
+      SettingsManager.updateSettings(tempSettings)
+
+      const audioService = new AudioService()
+      const result = await audioService.speak("Testing OpenAI voice synthesis.")
+
+      if (result.success) {
+        setTestResult({ success: true, message: "OpenAI API key is working! Test audio played successfully." })
+      } else {
+        setTestResult({ 
+          success: false, 
+          message: result.error || "OpenAI API test failed" 
+        })
+      }
+    } catch (error) {
+      setTestResult({ 
+        success: false, 
+        message: `Test failed: ${error instanceof Error ? error.message : 'Unknown error'}` 
+      })
+    } finally {
+      setIsTesting(false)
+    }
+  }
+
+  const getCurrentBackendInfo = () => {
+    if (!settings) return "Loading..."
+    
+    const hasOpenAI = Boolean(settings.openaiApiKey?.trim())
+    const preferred = SettingsManager.getPreferredAudioBackend()
+    
+    if (hasOpenAI && preferred === 'openai') {
+      return "OpenAI Text-to-Speech (Premium quality)"
+    } else {
+      return "Browser Speech Synthesis (Free, built-in)"
+    }
+  }
+
+  if (!settings) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading settings...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center gap-4 mb-8">
+          <Link href="/library">
+            <Button variant="ghost" size="sm">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Library
+            </Button>
+          </Link>
+          <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
+        </div>
+
+        <div className="max-w-2xl mx-auto space-y-6">
+          {/* Current Audio Backend Status */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Audio Backend Status</CardTitle>
+              <CardDescription>
+                Currently using: {getCurrentBackendInfo()}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-sm text-gray-600">
+                {settings.openaiApiKey?.trim() ? (
+                  <p className="text-green-600">✓ OpenAI API key configured - using premium audio</p>
+                ) : (
+                  <p className="text-blue-600">Using free browser speech synthesis</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Test Results */}
+          {testResult && (
+            <Card className={`border-2 ${testResult.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2">
+                  {testResult.success ? (
+                    <Check className="w-5 h-5 text-green-600" />
+                  ) : (
+                    <AlertCircle className="w-5 h-5 text-red-600" />
+                  )}
+                  <span className={`font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                    {testResult.message}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* OpenAI Configuration */}
+          <Card>
+            <CardHeader>
+              <CardTitle>OpenAI Text-to-Speech</CardTitle>
+              <CardDescription>
+                Configure OpenAI API for premium quality audio. When configured, this will be used instead of browser speech synthesis.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="apiKey">OpenAI API Key</Label>
+                <Input
+                  id="apiKey"
+                  type="password"
+                  placeholder="sk-..."
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  className="font-mono text-sm"
+                />
+                <p className="text-xs text-gray-500">
+                  Your API key is stored locally and never sent to our servers.
+                  <br />
+                  Get your API key from{" "}
+                  <a 
+                    href="https://platform.openai.com/api-keys" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-blue-600 hover:underline"
+                  >
+                    platform.openai.com/api-keys
+                  </a>
+                </p>
+              </div>
+
+              <div className="flex gap-3">
+                <Button 
+                  onClick={handleTestOpenAI} 
+                  variant="outline" 
+                  disabled={isTesting || !apiKey.trim()}
+                >
+                  <TestTube className="w-4 h-4 mr-2" />
+                  {isTesting ? "Testing..." : "Test API Key"}
+                </Button>
+                
+                <Button 
+                  onClick={handleSave} 
+                  disabled={isSaving}
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  {isSaving ? "Saving..." : "Save Settings"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Voice Settings Preview */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Voice Settings</CardTitle>
+              <CardDescription>
+                Current voice configuration for each audio backend
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <h4 className="font-medium">OpenAI TTS</h4>
+                  <div className="text-sm text-gray-600 space-y-1">
+                    <p>Model: {settings.voice?.openai?.model || 'tts-1'}</p>
+                    <p>Voice: {settings.voice?.openai?.voice || 'nova'}</p>
+                    <p>Speed: {settings.voice?.openai?.speed || 1.0}x</p>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <h4 className="font-medium">Browser Speech</h4>
+                  <div className="text-sm text-gray-600 space-y-1">
+                    <p>Rate: {settings.voice?.speechSynthesis?.rate || 0.8}x</p>
+                    <p>Pitch: {settings.voice?.speechSynthesis?.pitch || 1.0}</p>
+                    <p>Volume: {settings.voice?.speechSynthesis?.volume || 1.0}</p>
+                  </div>
+                </div>
+              </div>
+              
+              <p className="text-xs text-gray-500">
+                Advanced voice settings configuration coming soon.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
