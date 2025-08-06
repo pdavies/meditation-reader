@@ -39,11 +39,11 @@ export class SpeechSynthesisBackend extends AudioBackend {
 
   private createUtterance(text: string, settings: AppSettings): SpeechSynthesisUtterance {
     const utterance = new SpeechSynthesisUtterance(text.trim())
-    const voiceSettings = settings.voice?.speechSynthesis
+    const voiceSettings = settings.voice.speechSynthesis
 
     // Find preferred voice
     const preferredVoice = this.voices.find(voice => 
-      voice.name === voiceSettings?.preferredVoiceName
+      voice.name === voiceSettings.preferredVoiceName
     ) || this.voices.find(voice => 
       voice.lang.startsWith('en') && voice.name.includes('Nicky')
     ) || this.voices.find(voice => 
@@ -52,9 +52,9 @@ export class SpeechSynthesisBackend extends AudioBackend {
 
     if (preferredVoice) utterance.voice = preferredVoice
 
-    utterance.rate = voiceSettings?.rate ?? 0.8
-    utterance.pitch = voiceSettings?.pitch ?? 1
-    utterance.volume = voiceSettings?.volume ?? 1
+    utterance.rate = voiceSettings.rate ?? 0.8
+    utterance.pitch = voiceSettings.pitch ?? 1
+    utterance.volume = 1
 
     return utterance
   }

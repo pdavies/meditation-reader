@@ -5,7 +5,6 @@ export interface AppSettings {
     speechSynthesis: {
       rate: number
       pitch: number
-      volume: number
       preferredVoiceName?: string
     }
     openai: {
@@ -21,8 +20,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   voice: {
     speechSynthesis: {
       rate: 0.8,
-      pitch: 1,
-      volume: 1
+      pitch: 1
     },
     openai: {
       model: 'gpt-4o-mini-tts',

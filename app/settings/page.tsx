@@ -113,13 +113,10 @@ export default function SettingsPage() {
   const getCurrentBackendInfo = () => {
     if (!settings) return "Loading..."
     
-    const hasOpenAI = Boolean(settings.openaiApiKey?.trim())
-    const preferred = SettingsManager.getPreferredAudioBackend()
-    
-    if (hasOpenAI && preferred === 'openai') {
+    if (SettingsManager.getPreferredAudioBackend() === 'openai') {
       return "OpenAI Text-to-Speech"
     } else {
-      return "Browser Speech Synthesis (Free, built-in)"
+      return "Browser Speech Synthesis"
     }
   }
 
@@ -183,7 +180,7 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle>OpenAI Text-to-Speech</CardTitle>
               <CardDescription>
-                Configure OpenAI API for natural-sounding audio. When configured, this will be used instead of browser speech synthesis.
+                Provide your OpenAI API key for natural-sounding audio. When blank, browser speech synthesis will be used instead.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -197,7 +194,7 @@ export default function SettingsPage() {
                   className="font-mono text-sm"
                 />
                 <p className="text-xs text-gray-500">
-                  Your API key is stored locally and never sent to our servers.
+                  Never give your API key to any service you do not completely trust, including this.
                   <br />
                   Get your API key from{" "}
                   <a 
@@ -239,9 +236,6 @@ export default function SettingsPage() {
                 <BarChart3 className="w-5 h-5" />
                 Audio Cache Management
               </CardTitle>
-              <CardDescription>
-                OpenAI audio responses are cached locally to reduce API costs and improve performance
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {cacheStats && (
@@ -270,8 +264,7 @@ export default function SettingsPage() {
               
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-600">
-                  <p>Cache helps reduce OpenAI API costs by storing previously generated audio.</p>
-                  <p>Files are automatically removed when storage is needed (LRU algorithm).</p>
+                  <p>Cache stores audio to reduce API costs and improve performance.</p>
                 </div>
                 
                 <Button 
@@ -446,35 +439,6 @@ export default function SettingsPage() {
                   <div className="flex justify-between text-xs text-gray-500">
                     <span>0</span>
                     <span>2</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="speech-volume">
-                    Volume: {Math.round(settings.voice.speechSynthesis.volume * 100)}%
-                  </Label>
-                  <input
-                    id="speech-volume"
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={settings.voice.speechSynthesis.volume}
-                    onChange={(e) => setSettings({
-                      ...settings,
-                      voice: {
-                        ...settings.voice,
-                        speechSynthesis: {
-                          ...settings.voice.speechSynthesis,
-                          volume: parseFloat(e.target.value)
-                        }
-                      }
-                    })}
-                    className="w-full"
-                  />
-                  <div className="flex justify-between text-xs text-gray-500">
-                    <span>0%</span>
-                    <span>100%</span>
                   </div>
                 </div>
               </div>
