@@ -112,7 +112,9 @@ export class OpenAITTSBackend extends AudioBackend {
       const config = {
         model: voiceSettings.model,
         voice: voiceSettings.voice,
-        speed: voiceSettings.speed
+        speed: voiceSettings.speed,
+        // TODO can only do this for the 4o-mini model
+        instructions: 'Speak in a calm, natural tone appropriate for a guided meditation'
       }
 
       // Try to get from cache first
@@ -133,6 +135,8 @@ export class OpenAITTSBackend extends AudioBackend {
             input: text.trim(),
             voice: config.voice,
             speed: config.speed,
+            response_format: 'mp3',
+            instructions: config.instructions,
           }),
         })
 

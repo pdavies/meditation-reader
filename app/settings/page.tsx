@@ -39,8 +39,9 @@ export default function SettingsPage() {
     setIsSaving(true)
     try {
       const updatedSettings = SettingsManager.updateSettings({
-        ...settings,
         openaiApiKey: apiKey.trim() || undefined,
+        audioBackend: settings.audioBackend,
+        voice: settings.voice
       })
       setSettings(updatedSettings)
       setTestResult({ success: true, message: "Settings saved successfully!" })
@@ -286,31 +287,194 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Voice Settings Preview */}
+          {/* OpenAI Voice Settings */}
           <Card>
             <CardHeader>
-              <CardTitle>Voice Settings</CardTitle>
+              <CardTitle>OpenAI Voice Settings</CardTitle>
               <CardDescription>
-                Current voice configuration for each audio backend
+                Configure OpenAI Text-to-Speech voice parameters
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <h4 className="font-medium">OpenAI TTS</h4>
-                  <div className="text-sm text-gray-600 space-y-1">
-                    <p>Model: {settings.voice.openai.model}</p>
-                    <p>Voice: {settings.voice.openai.voice}</p>
-                    <p>Speed: {settings.voice.openai.speed}x</p>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="openai-model">Model</Label>
+                    <select
+                      id="openai-model"
+                      value={settings.voice.openai.model}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        voice: {
+                          ...settings.voice,
+                          openai: {
+                            ...settings.voice.openai,
+                            model: e.target.value as 'tts-1' | 'gpt-4o-mini-tts'
+                          }
+                        }
+                      })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="gpt-4o-mini-tts">gpt-4o-mini-tts</option>
+                      <option value="tts-1">tts-1</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="openai-voice">Voice</Label>
+                    <select
+                      id="openai-voice"
+                      value={settings.voice.openai.voice}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        voice: {
+                          ...settings.voice,
+                          openai: {
+                            ...settings.voice.openai,
+                            voice: e.target.value as 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer'
+                          }
+                        }
+                      })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="alloy">Alloy</option>
+                      <option value="echo">Echo</option>
+                      <option value="fable">Fable</option>
+                      <option value="onyx">Onyx</option>
+                      <option value="nova">Nova</option>
+                      <option value="shimmer">Shimmer</option>
+                    </select>
                   </div>
                 </div>
-                
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="openai-speed">
+                      Speed: {settings.voice.openai.speed}x
+                    </Label>
+                    <input
+                      id="openai-speed"
+                      type="range"
+                      min="0.5"
+                      max="2.0"
+                      step="0.05"
+                      value={settings.voice.openai.speed}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        voice: {
+                          ...settings.voice,
+                          openai: {
+                            ...settings.voice.openai,
+                            speed: parseFloat(e.target.value)
+                          }
+                        }
+                      })}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-xs text-gray-500">
+                      <span>0.5x</span>
+                      <span>2.0x</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Browser Speech Settings */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Browser Speech Settings</CardTitle>
+              <CardDescription>
+                Configure browser&apos;s built-in speech synthesis
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
-                  <h4 className="font-medium">Browser Speech</h4>
-                  <div className="text-sm text-gray-600 space-y-1">
-                    <p>Rate: {settings.voice.speechSynthesis.rate}x</p>
-                    <p>Pitch: {settings.voice.speechSynthesis.pitch}</p>
-                    <p>Volume: {settings.voice.speechSynthesis.volume}</p>
+                  <Label htmlFor="speech-rate">
+                    Rate: {settings.voice.speechSynthesis.rate}x
+                  </Label>
+                  <input
+                    id="speech-rate"
+                    type="range"
+                    min="0.5"
+                    max="2.0"
+                    step="0.1"
+                    value={settings.voice.speechSynthesis.rate}
+                    onChange={(e) => setSettings({
+                      ...settings,
+                      voice: {
+                        ...settings.voice,
+                        speechSynthesis: {
+                          ...settings.voice.speechSynthesis,
+                          rate: parseFloat(e.target.value)
+                        }
+                      }
+                    })}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between text-xs text-gray-500">
+                    <span>0.5x</span>
+                    <span>2.0x</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="speech-pitch">
+                    Pitch: {settings.voice.speechSynthesis.pitch}
+                  </Label>
+                  <input
+                    id="speech-pitch"
+                    type="range"
+                    min="0"
+                    max="2"
+                    step="0.1"
+                    value={settings.voice.speechSynthesis.pitch}
+                    onChange={(e) => setSettings({
+                      ...settings,
+                      voice: {
+                        ...settings.voice,
+                        speechSynthesis: {
+                          ...settings.voice.speechSynthesis,
+                          pitch: parseFloat(e.target.value)
+                        }
+                      }
+                    })}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between text-xs text-gray-500">
+                    <span>0</span>
+                    <span>2</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="speech-volume">
+                    Volume: {Math.round(settings.voice.speechSynthesis.volume * 100)}%
+                  </Label>
+                  <input
+                    id="speech-volume"
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={settings.voice.speechSynthesis.volume}
+                    onChange={(e) => setSettings({
+                      ...settings,
+                      voice: {
+                        ...settings.voice,
+                        speechSynthesis: {
+                          ...settings.voice.speechSynthesis,
+                          volume: parseFloat(e.target.value)
+                        }
+                      }
+                    })}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between text-xs text-gray-500">
+                    <span>0%</span>
+                    <span>100%</span>
                   </div>
                 </div>
               </div>

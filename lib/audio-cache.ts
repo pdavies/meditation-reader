@@ -42,9 +42,10 @@ export class AudioCache {
     model: string
     voice: string
     speed: number
+    instructions?: string
   }): string {
     // Create a simple hash of the text and config
-    const content = `${text}|${config.model}|${config.voice}|${config.speed}`
+    const content = `${text}|${config.model}|${config.voice}|${config.speed}|${config.instructions}`
     let hash = 0
     for (let i = 0; i < content.length; i++) {
       const char = content.charCodeAt(i)
@@ -69,10 +70,7 @@ export class AudioCache {
       const [, entryA] = a
       const [, entryB] = b
       
-      // First sort by access count (ascending), then by last accessed (ascending)
-      if (entryA.accessCount !== entryB.accessCount) {
-        return entryA.accessCount - entryB.accessCount
-      }
+      // Sort by last accessed time (ascending) - oldest first
       return entryA.lastAccessed - entryB.lastAccessed
     })
 
@@ -110,6 +108,7 @@ export class AudioCache {
     model: string
     voice: string
     speed: number
+    instructions?: string
   }): Promise<Blob | null> {
     const cacheKey = this.generateCacheKey(text, config)
     
