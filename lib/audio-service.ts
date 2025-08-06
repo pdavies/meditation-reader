@@ -85,7 +85,7 @@ export class SpeechSynthesisBackend extends AudioBackend {
   }
 
   stop(): void {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    if (this.isAvailable()) {
       window.speechSynthesis.cancel()
     }
     this.utterance = null
@@ -107,7 +107,7 @@ export class OpenAITTSBackend extends AudioBackend {
     }
 
     try {
-      const voiceSettings = settings.voice?.openai
+      const voiceSettings = settings.voice.openai
       
       const response = await fetch('https://api.openai.com/v1/audio/speech', {
         method: 'POST',
@@ -116,10 +116,10 @@ export class OpenAITTSBackend extends AudioBackend {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: voiceSettings?.model ?? 'tts-1',
+          model: voiceSettings.model,
           input: text.trim(),
-          voice: voiceSettings?.voice ?? 'nova',
-          speed: voiceSettings?.speed ?? 1.0,
+          voice: voiceSettings.voice,
+          speed: voiceSettings.speed,
         }),
       })
 

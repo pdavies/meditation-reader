@@ -1,14 +1,14 @@
 export interface AppSettings {
   openaiApiKey?: string
   audioBackend: 'speechSynthesis' | 'openai'
-  voice?: {
-    speechSynthesis?: {
+  voice: {
+    speechSynthesis: {
       rate: number
       pitch: number
       volume: number
       preferredVoiceName?: string
     }
-    openai?: {
+    openai: {
       model: 'tts-1' | 'tts-1-hd'
       voice: 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer'
       speed: number
@@ -69,13 +69,7 @@ export class SettingsManager {
   }
 
   static getPreferredAudioBackend(): 'speechSynthesis' | 'openai' {
-    const settings = this.getSettings()
-    
     // If OpenAI key is available, prefer OpenAI, otherwise use speech synthesis
-    if (settings.openaiApiKey?.trim()) {
-      return 'openai'
-    }
-    
-    return 'speechSynthesis'
+    return this.hasOpenAIKey() ? 'openai' : 'speechSynthesis'
   }
 }

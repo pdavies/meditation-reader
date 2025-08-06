@@ -89,7 +89,7 @@ export default function SettingsPage() {
     const preferred = SettingsManager.getPreferredAudioBackend()
     
     if (hasOpenAI && preferred === 'openai') {
-      return "OpenAI Text-to-Speech (Premium quality)"
+      return "OpenAI Text-to-Speech"
     } else {
       return "Browser Speech Synthesis (Free, built-in)"
     }
@@ -129,20 +129,13 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-sm text-gray-600">
-                {settings.openaiApiKey?.trim() ? (
-                  <p className="text-green-600">✓ OpenAI API key configured - using premium audio</p>
-                ) : (
-                  <p className="text-blue-600">Using free browser speech synthesis</p>
-                )}
-              </div>
             </CardContent>
           </Card>
 
           {/* Test Results */}
           {testResult && (
             <Card className={`border-2 ${testResult.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
-              <CardContent className="pt-6">
+              <CardContent>
                 <div className="flex items-center gap-2">
                   {testResult.success ? (
                     <Check className="w-5 h-5 text-green-600" />
@@ -162,7 +155,7 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle>OpenAI Text-to-Speech</CardTitle>
               <CardDescription>
-                Configure OpenAI API for premium quality audio. When configured, this will be used instead of browser speech synthesis.
+                Configure OpenAI API for natural-sounding audio. When configured, this will be used instead of browser speech synthesis.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -170,7 +163,6 @@ export default function SettingsPage() {
                 <Label htmlFor="apiKey">OpenAI API Key</Label>
                 <Input
                   id="apiKey"
-                  type="password"
                   placeholder="sk-..."
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
@@ -225,25 +217,21 @@ export default function SettingsPage() {
                 <div className="space-y-2">
                   <h4 className="font-medium">OpenAI TTS</h4>
                   <div className="text-sm text-gray-600 space-y-1">
-                    <p>Model: {settings.voice?.openai?.model || 'tts-1'}</p>
-                    <p>Voice: {settings.voice?.openai?.voice || 'nova'}</p>
-                    <p>Speed: {settings.voice?.openai?.speed || 1.0}x</p>
+                    <p>Model: {settings.voice.openai.model}</p>
+                    <p>Voice: {settings.voice.openai.voice}</p>
+                    <p>Speed: {settings.voice.openai.speed}x</p>
                   </div>
                 </div>
                 
                 <div className="space-y-2">
                   <h4 className="font-medium">Browser Speech</h4>
                   <div className="text-sm text-gray-600 space-y-1">
-                    <p>Rate: {settings.voice?.speechSynthesis?.rate || 0.8}x</p>
-                    <p>Pitch: {settings.voice?.speechSynthesis?.pitch || 1.0}</p>
-                    <p>Volume: {settings.voice?.speechSynthesis?.volume || 1.0}</p>
+                    <p>Rate: {settings.voice.speechSynthesis.rate}x</p>
+                    <p>Pitch: {settings.voice.speechSynthesis.pitch}</p>
+                    <p>Volume: {settings.voice.speechSynthesis.volume}</p>
                   </div>
                 </div>
               </div>
-              
-              <p className="text-xs text-gray-500">
-                Advanced voice settings configuration coming soon.
-              </p>
             </CardContent>
           </Card>
         </div>
