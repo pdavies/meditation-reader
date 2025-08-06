@@ -1,5 +1,6 @@
-import { AppSettings, SettingsManager } from './settings'
+import { SettingsManager } from './settings'
 import { AudioCache } from './audio-cache'
+import { createUtterance } from './speech-synthesis'
 
 export interface AudioPlaybackResult {
   success: boolean
@@ -37,28 +38,6 @@ export class SpeechSynthesisBackend extends AudioBackend {
     }
   }
 
-  private createUtterance(text: string, settings: AppSettings): SpeechSynthesisUtterance {
-    const utterance = new SpeechSynthesisUtterance(text.trim())
-    const voiceSettings = settings.voice.speechSynthesis
-
-    // Find preferred voice
-    const preferredVoice = this.voices.find(voice => 
-      voice.name === voiceSettings.preferredVoiceName
-    ) || this.voices.find(voice => 
-      voice.lang.startsWith('en') && voice.name.includes('Nicky')
-    ) || this.voices.find(voice => 
-      voice.lang.startsWith('en')
-    ) || this.voices[0]
-
-    if (preferredVoice) utterance.voice = preferredVoice
-
-    utterance.rate = voiceSettings.rate ?? 0.8
-    utterance.pitch = voiceSettings.pitch ?? 1
-    utterance.volume = 1
-
-    return utterance
-  }
-
   async speak(text: string): Promise<AudioPlaybackResult> {
     return new Promise((resolve) => {
       if (!this.isAvailable()) {
@@ -66,8 +45,7 @@ export class SpeechSynthesisBackend extends AudioBackend {
         return
       }
 
-      const settings = SettingsManager.getSettings()
-      this.utterance = this.createUtterance(text, settings)
+      this.utterance = createUtterance(text, this.voices)
 
       this.utterance.onend = () => {
         resolve({ success: true })

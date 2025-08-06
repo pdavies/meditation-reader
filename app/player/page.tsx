@@ -31,8 +31,6 @@ export interface Meditation {
   createdAt: string
 }
 
-
-
 type PlayState = "idle" | "playing" | "paused" | "finished"
 
 export default function PlayerPage() {
