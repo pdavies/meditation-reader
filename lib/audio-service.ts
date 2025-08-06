@@ -1,4 +1,5 @@
 import { AppSettings, SettingsManager } from './settings'
+import { AudioCache } from './audio-cache'
 
 export interface AudioPlaybackResult {
   success: boolean
@@ -108,27 +109,44 @@ export class OpenAITTSBackend extends AudioBackend {
 
     try {
       const voiceSettings = settings.voice.openai
-      
-      const response = await fetch('https://api.openai.com/v1/audio/speech', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${settings.openaiApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: voiceSettings.model,
-          input: text.trim(),
-          voice: voiceSettings.voice,
-          speed: voiceSettings.speed,
-        }),
-      })
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        return { success: false, error: `OpenAI API error: ${response.status} ${errorText}` }
+      const config = {
+        model: voiceSettings.model,
+        voice: voiceSettings.voice,
+        speed: voiceSettings.speed
       }
 
-      const audioBlob = await response.blob()
+      // Try to get from cache first
+      let audioBlob = await AudioCache.get(text.trim(), config)
+      
+      if (!audioBlob) {
+        // Cache miss - make API call
+        console.log(`🌐 Making OpenAI TTS API call for: ${text.substring(0, 50)}...`)
+        
+        const response = await fetch('https://api.openai.com/v1/audio/speech', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${settings.openaiApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: config.model,
+            input: text.trim(),
+            voice: config.voice,
+            speed: config.speed,
+          }),
+        })
+
+        if (!response.ok) {
+          const errorText = await response.text()
+          return { success: false, error: `OpenAI API error: ${response.status} ${errorText}` }
+        }
+
+        audioBlob = await response.blob()
+        
+        // Cache the result for future use
+        await AudioCache.set(text.trim(), config, audioBlob)
+      }
+
       const audioUrl = URL.createObjectURL(audioBlob)
 
       return new Promise((resolve) => {

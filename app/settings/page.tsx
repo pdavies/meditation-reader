@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ArrowLeft, Save, TestTube, Check, AlertCircle } from "lucide-react"
+import { ArrowLeft, Save, TestTube, Check, AlertCircle, Trash2, BarChart3 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { AppSettings, SettingsManager } from "@/lib/settings"
 import { AudioService } from "@/lib/audio-service"
+import { AudioCache } from "@/lib/audio-cache"
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<AppSettings | null>(null)
@@ -16,11 +17,20 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null)
   const [isTesting, setIsTesting] = useState(false)
+  const [cacheStats, setCacheStats] = useState<{
+    totalSize: number
+    entryCount: number
+    maxSize: number
+    utilizationPercent: number
+  } | null>(null)
 
   useEffect(() => {
     const currentSettings = SettingsManager.getSettings()
     setSettings(currentSettings)
     setApiKey(currentSettings.openaiApiKey || "")
+    
+    // Load cache stats
+    setCacheStats(AudioCache.getCacheStats())
   }, [])
 
   const handleSave = async () => {
@@ -80,6 +90,23 @@ export default function SettingsPage() {
     } finally {
       setIsTesting(false)
     }
+  }
+
+  const handleClearCache = () => {
+    if (confirm('Are you sure you want to clear the audio cache? This will remove all cached OpenAI audio files.')) {
+      AudioCache.clearCache()
+      setCacheStats(AudioCache.getCacheStats())
+      setTestResult({ success: true, message: 'Audio cache cleared successfully!' })
+      setTimeout(() => setTestResult(null), 3000)
+    }
+  }
+
+  const formatBytes = (bytes: number) => {
+    if (bytes === 0) return '0 B'
+    const k = 1024
+    const sizes = ['B', 'KB', 'MB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
   }
 
   const getCurrentBackendInfo = () => {
@@ -199,6 +226,61 @@ export default function SettingsPage() {
                 >
                   <Save className="w-4 h-4 mr-2" />
                   {isSaving ? "Saving..." : "Save Settings"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Audio Cache Management */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="w-5 h-5" />
+                Audio Cache Management
+              </CardTitle>
+              <CardDescription>
+                OpenAI audio responses are cached locally to reduce API costs and improve performance
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {cacheStats && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="text-center p-3 bg-gray-50 rounded-lg">
+                    <div className="text-2xl font-bold text-blue-600">{cacheStats.entryCount}</div>
+                    <div className="text-sm text-gray-600">Cached Files</div>
+                  </div>
+                  
+                  <div className="text-center p-3 bg-gray-50 rounded-lg">
+                    <div className="text-2xl font-bold text-green-600">{formatBytes(cacheStats.totalSize)}</div>
+                    <div className="text-sm text-gray-600">Used Space</div>
+                  </div>
+                  
+                  <div className="text-center p-3 bg-gray-50 rounded-lg">
+                    <div className="text-2xl font-bold text-purple-600">{formatBytes(cacheStats.maxSize)}</div>
+                    <div className="text-sm text-gray-600">Max Space</div>
+                  </div>
+                  
+                  <div className="text-center p-3 bg-gray-50 rounded-lg">
+                    <div className="text-2xl font-bold text-orange-600">{cacheStats.utilizationPercent.toFixed(1)}%</div>
+                    <div className="text-sm text-gray-600">Utilization</div>
+                  </div>
+                </div>
+              )}
+              
+              <div className="flex items-center justify-between">
+                <div className="text-sm text-gray-600">
+                  <p>Cache helps reduce OpenAI API costs by storing previously generated audio.</p>
+                  <p>Files are automatically removed when storage is needed (LRU algorithm).</p>
+                </div>
+                
+                <Button 
+                  onClick={handleClearCache} 
+                  variant="outline" 
+                  size="sm"
+                  disabled={!cacheStats || cacheStats.entryCount === 0}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Clear Cache
                 </Button>
               </div>
             </CardContent>
