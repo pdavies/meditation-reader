@@ -49,9 +49,25 @@ export default function PlayerPage() {
   const pauseTimerRef = useRef<NodeJS.Timeout | null>(null)
   const isPlayingRef = useRef(false)
   const isResumingRef = useRef(false)
+  const blockRefs = useRef<(HTMLDivElement | null)[]>([])
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
 
   // Keep refs in sync
   useEffect(() => { isPlayingRef.current = playState === "playing" }, [playState])
+
+  // Auto-scroll to current block when index changes
+  useEffect(() => {
+    if (currentBlockIndex >= 0 && blockRefs.current[currentBlockIndex] && scrollContainerRef.current) {
+      const currentBlockElement = blockRefs.current[currentBlockIndex]
+      if (currentBlockElement) {
+        currentBlockElement.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+          inline: 'nearest'
+        })
+      }
+    }
+  }, [currentBlockIndex])
 
   // Helper functions
   const cleanupTimers = useCallback(() => {
@@ -389,15 +405,19 @@ export default function PlayerPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Script Overview</CardTitle>
+          <Card className="h-96 flex flex-col">
+            <CardHeader className="pb-4 flex-shrink-0">
+              <CardTitle>Overview</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
+            <CardContent className="flex-1 overflow-hidden pb-6">
+              <div 
+                ref={scrollContainerRef}
+                className="h-full overflow-y-auto space-y-3 pr-2 pb-4"
+              >
                 {meditation.blocks.map((block, index) => (
                   <div
                     key={block.id}
+                    ref={(el) => { blockRefs.current[index] = el }}
                     className={`p-3 rounded-lg border ${
                       index === currentBlockIndex ? "bg-blue-50 border-blue-200" : "bg-gray-50"
                     }`}
