@@ -4,16 +4,14 @@ import type React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload, Settings } from "lucide-react"
+import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload } from "lucide-react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
 
 export default function LibraryPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const showImportExport = searchParams.get("dev") === "true"
   const [meditations, setMeditations] = useState<Meditation[]>([])
 
   useEffect(() => {
@@ -161,51 +159,32 @@ export default function LibraryPage() {
                 Back to Home
               </Button>
             </Link>
-            <h1 className="text-3xl font-bold text-gray-900">Meditation Library</h1>
+            <h1 className="text-3xl font-bold text-gray-900">Script Library</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/settings">
-              <Button variant="outline">
-                <Settings className="w-4 h-4 mr-2" />
-                Audio Settings
+            {meditations.length > 0 && (
+              <Button onClick={exportMeditations} variant="outline" disabled={meditations.length === 0}>
+                <Download className="w-4 h-4 mr-2" />
+                Export
               </Button>
-            </Link>
+            )}
+            <div>
+              <input type="file" accept=".json" onChange={importMeditations} className="hidden" id="import-file" />
+              <Button asChild variant="outline">
+                <label htmlFor="import-file" className="cursor-pointer">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Import
+                </label>
+              </Button>
+            </div>
             <Link href="/editor">
               <Button>
                 <Plus className="w-4 h-4 mr-2" />
-                New Meditation
+                New Script
               </Button>
             </Link>
           </div>
         </div>
-
-        {showImportExport && (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Import/Export</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-4">
-                <Button onClick={exportMeditations} variant="outline" disabled={meditations.length === 0}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Export All ({meditations.length})
-                </Button>
-                <div>
-                  <input type="file" accept=".json" onChange={importMeditations} className="hidden" id="import-file" />
-                  <Button asChild variant="outline">
-                    <label htmlFor="import-file" className="cursor-pointer">
-                      <Upload className="w-4 h-4 mr-2" />
-                      Import JSON
-                    </label>
-                  </Button>
-                </div>
-              </div>
-              <p className="text-sm text-gray-600 mt-2">
-                Export your meditations as JSON or import from a previously exported file.
-              </p>
-            </CardContent>
-          </Card>
-        )}
 
         {meditations.length === 0 ? (
           <Card className="max-w-md mx-auto">
@@ -224,14 +203,16 @@ export default function LibraryPage() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {meditations.map((meditation) => (
-              <Card key={meditation.id} className="hover:shadow-lg transition-shadow">
-                <CardHeader>
+              <Card key={meditation.id} className="hover:shadow-lg transition-shadow flex flex-col">
+                <CardHeader className="flex-none">
                   <CardTitle className="line-clamp-2">{meditation.title}</CardTitle>
-                  {meditation.description && (
-                    <CardDescription className="line-clamp-3">{meditation.description}</CardDescription>
-                  )}
+                  <div className="min-h-[3rem] flex items-start">
+                    <CardDescription className="line-clamp-3">
+                      {meditation.description}
+                    </CardDescription>
+                  </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="flex-1 flex flex-col justify-between">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between text-sm text-gray-600">
                       <span>Created: {formatDate(meditation.createdAt)}</span>
@@ -247,19 +228,19 @@ export default function LibraryPage() {
                         <span>{formatDuration(getTotalDuration(meditation.blocks))}</span>
                       </div>
                     </div>
+                  </div>
 
-                    <div className="flex gap-2 pt-2">
-                      <Button onClick={() => playMeditation(meditation)} className="flex-1" size="sm">
-                        <Play className="w-4 h-4 mr-2" />
-                        Play
-                      </Button>
-                      <Button onClick={() => editMeditation(meditation)} variant="outline" size="sm">
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button onClick={() => deleteMeditation(meditation.id)} variant="outline" size="sm">
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
+                  <div className="flex gap-2 pt-4">
+                    <Button onClick={() => playMeditation(meditation)} className="flex-1" size="sm">
+                      <Play className="w-4 h-4 mr-2" />
+                      Play
+                    </Button>
+                    <Button onClick={() => editMeditation(meditation)} variant="outline" size="sm">
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button onClick={() => deleteMeditation(meditation.id)} variant="outline" size="sm">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 </CardContent>
               </Card>

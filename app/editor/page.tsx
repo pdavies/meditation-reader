@@ -248,19 +248,19 @@ export default function EditorPage() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center gap-4 mb-8">
           <Link href="/">
-            <Button variant="ghost" size="sm">
+            <Button variant="outline">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Home
             </Button>
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900">{editId ? "Edit Meditation" : "Meditation Editor"}</h1>
+          <h1 className="text-3xl font-bold text-gray-900">{editId ? "Edit Script" : "Script Editor"}</h1>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Meditation Details</CardTitle>
+                <CardTitle>Script Details</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -269,7 +269,7 @@ export default function EditorPage() {
                     id="title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Enter meditation title..."
+                    placeholder="Enter script title..."
                   />
                 </div>
                 <div>
@@ -278,7 +278,7 @@ export default function EditorPage() {
                     id="description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Brief description of this meditation..."
+                    placeholder="Brief description of this script..."
                     rows={2}
                   />
                 </div>
@@ -355,18 +355,6 @@ export default function EditorPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-2 text-sm">
-                  {/* <div className="flex justify-between">
-                    <span>Total blocks:</span>
-                    <span className="font-medium">{blocks.length}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Text blocks:</span>
-                    <span className="font-medium">{blocks.filter((b) => b.type === "text").length}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Pause blocks:</span>
-                    <span className="font-medium">{blocks.filter((b) => b.type === "pause").length}</span>
-                  </div> */}
                   <div className="flex justify-between">
                     <span>Approximate speaking time:</span>
                     <span className="font-medium">

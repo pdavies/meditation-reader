@@ -41,14 +41,14 @@ export default function HomePage() {
                 <span className="text-indigo-600 font-bold">1</span>
               </div>
               <h3 className="font-semibold mb-2">Write Your Script</h3>
-              <p className="text-gray-600 text-sm">Add guidance text and timed pauses to create your meditation flow</p>
+              <p className="text-gray-600 text-sm">Add guidance text and timed pauses</p>
             </div>
             <div className="text-center">
               <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <span className="text-indigo-600 font-bold">2</span>
               </div>
               <h3 className="font-semibold mb-2">Save & Organize</h3>
-              <p className="text-gray-600 text-sm">Store your scripts in your personal library for easy access</p>
+              <p className="text-gray-600 text-sm">Store your scripts in your personal library</p>
             </div>
             <div className="text-center">
               <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
