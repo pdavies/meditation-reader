@@ -44,8 +44,7 @@ export default function PlayerPage() {
   const [pauseTimeRemaining, setPauseTimeRemaining] = useState(0)
   const [audioError, setAudioError] = useState<string | null>(null)
   const [audioService] = useState(() => new AudioService())
-  const [currentAudioBackend, setCurrentAudioBackend] = useState<'speechSynthesis' | 'openai' | null>(null)
-
+  
   const pauseTimerRef = useRef<NodeJS.Timeout | null>(null)
   const isPlayingRef = useRef(false)
   const isResumingRef = useRef(false)
@@ -86,7 +85,6 @@ export default function PlayerPage() {
     setAudioError(null)
     cleanupTimers()
     cleanupAudio()
-    setCurrentAudioBackend(null)
   }, [cleanupTimers, cleanupAudio])
 
   useEffect(() => {
@@ -117,7 +115,6 @@ export default function PlayerPage() {
         setPauseTimeRemaining(0)
         setAudioError(null)
         cleanupAudio()
-        setCurrentAudioBackend(null)
         return meditation.blocks.length
       }
 
@@ -131,7 +128,6 @@ export default function PlayerPage() {
       setAudioError(null)
       
       const result = await audioService.speak(block.content)
-      setCurrentAudioBackend(audioService.getCurrentBackendType())
       
       if (result.success) {
         console.log(`Audio finished for block ${currentBlockIndex}`)
@@ -204,7 +200,6 @@ export default function PlayerPage() {
     setPlayState("paused")
     cleanupAudio()
     cleanupTimers()
-    setCurrentAudioBackend(null)
   }
 
   const resumeMeditation = () => {
@@ -247,7 +242,6 @@ export default function PlayerPage() {
     cleanupTimers()
     setPauseTimeRemaining(0)
     setAudioError(null)
-    setCurrentAudioBackend(null)
     advanceToNextBlock()
   }
 
@@ -293,11 +287,6 @@ export default function PlayerPage() {
           </div>
           
           <div className="flex items-center gap-2">
-            {currentAudioBackend && (
-              <div className="text-sm text-gray-600 px-2 py-1 bg-white/50 rounded">
-                Using: {currentAudioBackend === 'openai' ? 'OpenAI TTS' : 'Browser Speech'}
-              </div>
-            )}
             <Link href="/settings">
               <Button variant="outline">
                 <Settings className="w-4 h-4 mr-2" />
