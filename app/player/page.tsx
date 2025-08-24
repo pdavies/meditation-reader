@@ -77,9 +77,7 @@ export default function PlayerPage() {
     }
   }, [])
 
-  const cleanupAudio = useCallback(() => {
-    audioService.stop()
-  }, [audioService])
+  const cleanupAudio = useCallback(() => audioService.stop(), [audioService])
 
   const resetMeditationState = useCallback(() => {
     setPlayState("idle")
@@ -283,7 +281,7 @@ export default function PlayerPage() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
             <Link href={isPreview ? "/editor" : "/library"}>
-              <Button variant="ghost" size="sm">
+              <Button variant="outline">
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back
               </Button>
@@ -301,7 +299,7 @@ export default function PlayerPage() {
               </div>
             )}
             <Link href="/settings">
-              <Button variant="outline" size="sm">
+              <Button variant="outline">
                 <Settings className="w-4 h-4 mr-2" />
                 Audio Settings
               </Button>

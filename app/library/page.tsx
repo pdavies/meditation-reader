@@ -156,7 +156,7 @@ export default function LibraryPage() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
             <Link href="/">
-              <Button variant="ghost" size="sm">
+              <Button variant="outline">
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Home
               </Button>
@@ -165,7 +165,7 @@ export default function LibraryPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link href="/settings">
-              <Button variant="outline" size="sm">
+              <Button variant="outline">
                 <Settings className="w-4 h-4 mr-2" />
                 Audio Settings
               </Button>

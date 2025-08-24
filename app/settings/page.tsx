@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ArrowLeft, Save, TestTube, Check, AlertCircle, Trash2, BarChart3 } from "lucide-react"
+import { ArrowLeft, Save, TestTube, Check, AlertCircle, Trash2, BarChart3, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { AppSettings, SettingsManager } from "@/lib/settings"
@@ -136,7 +136,7 @@ export default function SettingsPage() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center gap-4 mb-8">
           <Link href="/library">
-            <Button variant="ghost" size="sm">
+            <Button variant="outline">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Library
             </Button>
@@ -178,9 +178,12 @@ export default function SettingsPage() {
           {/* OpenAI Configuration */}
           <Card>
             <CardHeader>
-              <CardTitle>OpenAI Text-to-Speech</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5" />
+                OpenAI Text-to-Speech
+              </CardTitle>
               <CardDescription>
-                Provide your OpenAI API key for natural-sounding audio. When blank, browser speech synthesis will be used instead.
+                Provide your OpenAI API key for natural-sounding speech. When blank, browser speech synthesis will be used instead.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -189,12 +192,13 @@ export default function SettingsPage() {
                 <Input
                   id="apiKey"
                   placeholder="sk-..."
+                  type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   className="font-mono text-sm"
                 />
                 <p className="text-xs text-gray-500">
-                  Never give your API key to any service you do not completely trust, including this.
+                  Never give your API key to any service you do not completely trust, including this one.
                   <br />
                   Get your API key from{" "}
                   <a 
@@ -229,12 +233,11 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Audio Cache Management */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5" />
-                Audio Cache Management
+                Audio Cache
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -284,9 +287,6 @@ export default function SettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle>OpenAI Voice Settings</CardTitle>
-              <CardDescription>
-                Configure OpenAI Text-to-Speech voice parameters
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -374,13 +374,9 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Browser Speech Settings */}
           <Card>
             <CardHeader>
-              <CardTitle>Browser Speech Settings</CardTitle>
-              <CardDescription>
-                Configure browser&apos;s built-in speech synthesis
-              </CardDescription>
+              <CardTitle>Browser Speech Synthesis Settings</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
