@@ -3,11 +3,11 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { ArrowLeft, Pause, Play, SkipForward, Square, AlertCircle } from "lucide-react"
+import { ArrowLeft, Pause, Play, SkipForward, Square, AlertCircle, Settings } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
-import { createUtterance } from "@/lib/speech-synthesis"
+import { AudioService } from "@/lib/audio-service"
 
 type TextBlock = {
   id: string
@@ -42,9 +42,9 @@ export default function PlayerPage() {
   const [currentBlockIndex, setCurrentBlockIndex] = useState(0)
   const [playState, setPlayState] = useState<PlayState>("idle")
   const [pauseTimeRemaining, setPauseTimeRemaining] = useState(0)
-  const [speechSynthesis, setSpeechSynthesis] = useState<SpeechSynthesis | null>(null)
-  const [speechError, setSpeechError] = useState<string | null>(null)
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
+  const [audioError, setAudioError] = useState<string | null>(null)
+  const [audioService] = useState(() => new AudioService())
+  const [currentAudioBackend, setCurrentAudioBackend] = useState<'speechSynthesis' | 'openai' | null>(null)
 
   const pauseTimerRef = useRef<NodeJS.Timeout | null>(null)
   const isPlayingRef = useRef(false)
@@ -77,40 +77,17 @@ export default function PlayerPage() {
     }
   }, [])
 
-  const cleanupSpeech = useCallback(() => {
-    if (speechSynthesis) speechSynthesis.cancel()
-  }, [speechSynthesis])
+  const cleanupAudio = useCallback(() => audioService.stop(), [audioService])
 
   const resetMeditationState = useCallback(() => {
     setPlayState("idle")
     setCurrentBlockIndex(0)
     setPauseTimeRemaining(0)
-    // setSpeechError(null)
+    setAudioError(null)
     cleanupTimers()
-    cleanupSpeech()
-    // isResumingRef.current = false // Clear resume flag
-  }, [cleanupTimers, cleanupSpeech])
-
-  const createSpeechUtterance = useCallback((text: string, onUtteranceEnd: () => void) => {
-    if (!speechSynthesis) return null
-
-    const utterance = createUtterance(text, voices)
-
-    // utterance.onstart = () => setSpeechError(null)
-    utterance.onend = onUtteranceEnd
-    utterance.onerror = (event) => {
-      // Ignore interrupted error
-      if (event.error !== "interrupted") {
-        console.error("Speech synthesis error:", event.error)
-        setSpeechError(`Speech error: ${event.error}`)
-        if (isPlayingRef.current) {
-          setTimeout(onUtteranceEnd, 1000)
-        }
-      }
-    }
-
-    return utterance
-  }, [speechSynthesis, voices])
+    cleanupAudio()
+    setCurrentAudioBackend(null)
+  }, [cleanupTimers, cleanupAudio])
 
   useEffect(() => {
     // Load meditation data
@@ -122,25 +99,11 @@ export default function PlayerPage() {
       router.push("/library")
     }
 
-    // Initialize speech synthesis
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const synth = window.speechSynthesis
-      setSpeechSynthesis(synth)
-
-      const loadVoices = () => setVoices(synth.getVoices())
-
-      // This is not LLM verbosity, the Speech Synthesis API takes time to warm up and return voices
-      if (synth.getVoices().length > 0) {
-        loadVoices()
-      } else {
-        synth.addEventListener("voiceschanged", loadVoices)
-      }
-
-      return () => synth.removeEventListener("voiceschanged", loadVoices)
-    } else {
-      setSpeechError("Speech synthesis is not supported in this browser")
+    // Check if audio service is available
+    if (!audioService.isAvailable()) {
+      setAudioError("No audio backends are available")
     }
-  }, [isPreview, router])
+  }, [isPreview, router, audioService])
 
   const advanceToNextBlock = useCallback(() => {
     if (!meditation) return
@@ -152,40 +115,34 @@ export default function PlayerPage() {
         // Meditation finished
         setPlayState("finished")
         setPauseTimeRemaining(0)
-        // setSpeechError(null)
-        cleanupSpeech()
+        setAudioError(null)
+        cleanupAudio()
+        setCurrentAudioBackend(null)
         return meditation.blocks.length
       }
 
       return nextIndex
     })
-  }, [meditation, cleanupSpeech])
+  }, [meditation, cleanupAudio])
 
-  const processBlock = useCallback((block: MeditationBlock) => {
+  const processBlock = useCallback(async (block: MeditationBlock) => {
     if (block.type === "text" && block.content.trim()) {
-      const utterance = createSpeechUtterance(block.content, () => {
-        console.log(`Speech finished for block ${currentBlockIndex}`)
+      cleanupAudio()
+      setAudioError(null)
+      
+      const result = await audioService.speak(block.content)
+      setCurrentAudioBackend(audioService.getCurrentBackendType())
+      
+      if (result.success) {
+        console.log(`Audio finished for block ${currentBlockIndex}`)
         if (isPlayingRef.current) {
           setTimeout(() => advanceToNextBlock(), 100)
         }
-      })
-
-      if (utterance) {
-        cleanupSpeech()
-        // Give speech synthesis more time to settle, especially after pause/resume
-        setTimeout(() => {
-          if (speechSynthesis && isPlayingRef.current) {
-            // Ensure speech synthesis is ready
-            if (speechSynthesis.paused) {
-              speechSynthesis.resume()
-            }
-            speechSynthesis.speak(utterance)
-          }
-        }, 150)
       } else {
-        setSpeechError("Speech synthesis not available")
+        console.error("Audio playback failed:", result.error)
+        setAudioError(result.error || "Audio playback failed")
         if (isPlayingRef.current) {
-          setTimeout(() => advanceToNextBlock(), 100)
+          setTimeout(() => advanceToNextBlock(), 1000)
         }
       }
     } else if (block.type === "pause") {
@@ -214,7 +171,7 @@ export default function PlayerPage() {
         setTimeout(advanceToNextBlock, 100)
       }
     }
-  }, [createSpeechUtterance, cleanupSpeech, speechSynthesis, advanceToNextBlock, currentBlockIndex])
+  }, [audioService, cleanupAudio, advanceToNextBlock, currentBlockIndex])
 
   // Process blocks when index changes
   useEffect(() => {
@@ -236,25 +193,24 @@ export default function PlayerPage() {
     if (!meditation || meditation.blocks.length === 0) return
 
     setPlayState("playing")
-    // setSpeechError(null)
+    setAudioError(null)
     setPauseTimeRemaining(0)
     setCurrentBlockIndex(0)
-    // isResumingRef.current = false // Clear resume flag when starting fresh
     
     processBlock(meditation.blocks[0])
   }
 
   const pauseMeditation = () => {
     setPlayState("paused")
-    cleanupSpeech()
+    cleanupAudio()
     cleanupTimers()
-    // isResumingRef.current = false // Clear resume flag when pausing
+    setCurrentAudioBackend(null)
   }
 
   const resumeMeditation = () => {
     isResumingRef.current = true
     setPlayState("playing")
-    // setSpeechError(null)
+    setAudioError(null)
 
     const currentBlock = meditation?.blocks[currentBlockIndex]
     if (currentBlock) {
@@ -282,18 +238,16 @@ export default function PlayerPage() {
       } else {
         // For text blocks or fresh start, process normally
         processBlock(currentBlock)
-        // isResumingRef.current = false // Clear flag after processing
       }
-    } else {
-      // isResumingRef.current = false // Clear flag if no block
     }
   }
 
   const skipToNext = () => {
-    cleanupSpeech()
+    cleanupAudio()
     cleanupTimers()
     setPauseTimeRemaining(0)
-    // setSpeechError(null)
+    setAudioError(null)
+    setCurrentAudioBackend(null)
     advanceToNextBlock()
   }
 
@@ -324,31 +278,48 @@ export default function PlayerPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-4 mb-8">
-          <Link href={isPreview ? "/editor" : "/library"}>
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-900">
-            {isPreview ? "Preview: " : ""}
-            {meditation.title}
-          </h1>
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-4">
+            <Link href={isPreview ? "/editor" : "/library"}>
+              <Button variant="outline">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Button>
+            </Link>
+            <h1 className="text-3xl font-bold text-gray-900">
+              {isPreview ? "Preview: " : ""}
+              {meditation.title}
+            </h1>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            {currentAudioBackend && (
+              <div className="text-sm text-gray-600 px-2 py-1 bg-white/50 rounded">
+                Using: {currentAudioBackend === 'openai' ? 'OpenAI TTS' : 'Browser Speech'}
+              </div>
+            )}
+            <Link href="/settings">
+              <Button variant="outline">
+                <Settings className="w-4 h-4 mr-2" />
+                Audio Settings
+              </Button>
+            </Link>
+          </div>
         </div>
 
         <div className="max-w-2xl mx-auto">
-          {/* Speech Error Alert */}
-          {speechError && (
+          {/* Audio Error Alert */}
+          {audioError && (
             <Card className="mb-6 border-orange-200 bg-orange-50">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 text-orange-800">
                   <AlertCircle className="w-5 h-5" />
                   <span className="font-medium">Audio Issue:</span>
-                  <span>{speechError}</span>
+                  <span>{audioError}</span>
                 </div>
                 <p className="text-sm text-orange-700 mt-2">
-                  Playback will continue, but audio may not be available.
+                  Playback will continue, but audio may not be available. 
+                  Try <Link href="/settings" className="underline">adjusting audio settings</Link>.
                 </p>
               </CardContent>
             </Card>
