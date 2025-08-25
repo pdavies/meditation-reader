@@ -261,7 +261,7 @@ export default function PlayerPage() {
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading meditation...</p>
+          <p className="text-gray-600">Loading script...</p>
         </div>
       </div>
     )
@@ -339,7 +339,7 @@ export default function PlayerPage() {
                       <span className="italic">{currentBlock.content}</span>
                     )
                   ) : (
-                    <span>Press play to begin your meditation</span>
+                    <span>Press play to begin</span>
                   )}
                 </div>
               </div>
@@ -413,11 +413,11 @@ export default function PlayerPage() {
                       <span className="text-sm font-medium text-gray-500">{index + 1}.</span>
                       <span className="text-sm font-medium capitalize">{block.type}</span>
                       {block.type === "pause" && (
-                        <span className="text-sm text-gray-600">({formatTime(block.duration || 0)})</span>
+                        <span className="text-sm text-gray-600">({formatTime(block.duration)})</span>
                       )}
                     </div>
                     {block.type === "text" && (
-                      <p className="text-sm text-gray-700 italic">&quot;{block.content || "Empty text block"}&quot;</p>
+                      <p className="text-sm text-gray-700 italic">&quot;{block.content}&quot;</p>
                     )}
                   </div>
                 ))}

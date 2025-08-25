@@ -22,7 +22,7 @@ export default function LibraryPage() {
   }, [])
 
   const deleteMeditation = (id: string) => {
-    if (confirm("Are you sure you want to delete this meditation?")) {
+    if (confirm("Are you sure you want to delete this script?")) {
       const updated = meditations.filter((m) => m.id !== id)
       setMeditations(updated)
       localStorage.setItem("meditations", JSON.stringify(updated))
@@ -80,7 +80,7 @@ export default function LibraryPage() {
 
         // Validate the imported data structure
         if (!Array.isArray(importedData)) {
-          alert("Invalid file format. Expected an array of meditations.")
+          alert("Invalid file format. Expected an array of scripts.")
           return
         }
 
@@ -97,7 +97,7 @@ export default function LibraryPage() {
         })
 
         if (validMeditations.length === 0) {
-          alert("No valid meditations found in the file.")
+          alert("No valid scripts found in the file.")
           return
         }
 
@@ -133,8 +133,8 @@ export default function LibraryPage() {
 
         // Show detailed import results
         let message = `Import completed!\n`
-        if (newCount > 0) message += `• ${newCount} new meditation(s) added\n`
-        if (overwrittenCount > 0) message += `• ${overwrittenCount} existing meditation(s) updated`
+        if (newCount > 0) message += `• ${newCount} new script(s) added\n`
+        if (overwrittenCount > 0) message += `• ${overwrittenCount} existing script(s) updated`
 
         alert(message)
       } catch (error) {
@@ -190,12 +190,12 @@ export default function LibraryPage() {
           <Card className="max-w-md mx-auto">
             <CardContent className="text-center py-12">
               <MessageSquare className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-              <h3 className="text-lg font-semibold mb-2">No meditations yet</h3>
-              <p className="text-gray-600 mb-6">Create your first guided meditation to get started</p>
+              <h3 className="text-lg font-semibold mb-2">No scripts yet</h3>
+              <p className="text-gray-600 mb-6">Create your first script to get started</p>
               <Link href="/editor">
                 <Button>
                   <Plus className="w-4 h-4 mr-2" />
-                  Create First Meditation
+                  New Script
                 </Button>
               </Link>
             </CardContent>
