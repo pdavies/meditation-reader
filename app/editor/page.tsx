@@ -54,7 +54,9 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
   } = useSortable({ id: block.id });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Transform.toString(
+      transform ? { ...transform, x: 0 } : transform
+    ),
     transition,
     opacity: isDragging ? 0.5 : 1,
   };
@@ -70,7 +72,7 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
           <div
             {...attributes}
             {...listeners}
-            className="cursor-grab active:cursor-grabbing p-1 hover:bg-gray-100 rounded"
+            className="cursor-grab active:cursor-grabbing p-1 hover:bg-gray-100 rounded touch-none select-none"
           >
             <GripVertical className="w-4 h-4 text-gray-400" />
           </div>
@@ -125,7 +127,12 @@ export default function EditorPage() {
   const [blocks, setBlocks] = useState<MeditationBlock[]>([])
 
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        delay: 150,
+        tolerance: 5,
+      },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
