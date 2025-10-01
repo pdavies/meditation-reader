@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Save, TestTube, Check, AlertCircle, Trash2, BarChart3, Sparkles } from "lucide-react"
-import Link from "next/link"
 import { useEffect, useState } from "react"
 import { AppSettings, SettingsManager } from "@/lib/settings"
 import { AudioService } from "@/lib/audio-service"
