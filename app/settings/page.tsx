@@ -1,10 +1,11 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ArrowLeft, Save, TestTube, Check, AlertCircle, Trash2, BarChart3, Sparkles } from "lucide-react"
+import { Save, TestTube, Check, AlertCircle, Trash2, BarChart3, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { AppSettings, SettingsManager } from "@/lib/settings"
@@ -134,15 +135,11 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-4 mb-8">
-          <Link href="/library">
-            <Button variant="outline">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Library
-            </Button>
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-        </div>
+        <PageHeader
+          title="Settings"
+          backHref="/library"
+          backLabel="Back to Library"
+        />
 
         <div className="max-w-2xl mx-auto space-y-6">
           {/* Current Audio Backend Status */}

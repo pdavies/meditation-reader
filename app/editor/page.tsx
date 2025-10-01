@@ -1,12 +1,12 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { ArrowLeft, Clock, MessageSquare, Play, Save, Trash2, GripVertical } from "lucide-react"
-import Link from "next/link"
+import { Clock, MessageSquare, Play, Save, Trash2, GripVertical } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
@@ -246,15 +246,11 @@ export default function EditorPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-4 mb-8">
-          <Link href="/">
-            <Button variant="outline">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Home
-            </Button>
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-900">{editId ? "Edit Script" : "Script Editor"}</h1>
-        </div>
+        <PageHeader
+          title={editId ? "Edit Script" : "Script Editor"}
+          backHref="/"
+          backLabel="Back to Home"
+        />
 
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">

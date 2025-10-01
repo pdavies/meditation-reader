@@ -1,9 +1,10 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { ArrowLeft, Pause, Play, SkipForward, Square, AlertCircle, Settings } from "lucide-react"
+import { Pause, Play, SkipForward, Square, AlertCircle, Settings } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
@@ -272,29 +273,18 @@ export default function PlayerPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <Link href={isPreview ? "/editor" : "/library"}>
-              <Button variant="outline">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900">
-              {isPreview ? "Preview: " : ""}
-              {meditation.title}
-            </h1>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <Link href="/settings">
-              <Button variant="outline">
-                <Settings className="w-4 h-4 mr-2" />
-                Audio Settings
-              </Button>
-            </Link>
-          </div>
-        </div>
+        <PageHeader
+          title={`${isPreview ? "Preview: " : ""}${meditation.title}`}
+          backHref={isPreview ? "/editor" : "/library"}
+          backLabel="Back"
+          actions={[{
+            type: "link",
+            href: "/settings",
+            label: "Audio Settings",
+            icon: <Settings className="w-4 h-4 sm:mr-2" />,
+            variant: "outline"
+          }]}
+        />
 
         <div className="max-w-2xl mx-auto">
           {/* Audio Error Alert */}

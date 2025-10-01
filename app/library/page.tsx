@@ -3,16 +3,18 @@
 import type React from "react"
 
 import { Button } from "@/components/ui/button"
+import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowLeft, Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload } from "lucide-react"
+import { Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
 
 export default function LibraryPage() {
   const router = useRouter()
   const [meditations, setMeditations] = useState<Meditation[]>([])
+  const importInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     const saved = localStorage.getItem("meditations")
@@ -148,43 +150,47 @@ export default function LibraryPage() {
     event.target.value = ""
   }
 
+  const headerActions = [
+    ...(meditations.length > 0
+      ? [{
+          type: "button" as const,
+          onClick: exportMeditations,
+          label: "Export",
+          icon: <Download className="w-4 h-4 sm:mr-2" />,
+          variant: "outline" as const,
+        }]
+      : []),
+    {
+      type: "button" as const,
+      onClick: () => importInputRef.current?.click(),
+      label: "Import",
+      icon: <Upload className="w-4 h-4 sm:mr-2" />,
+      variant: "outline" as const,
+    },
+    {
+      type: "link" as const,
+      href: "/editor",
+      label: "New Script",
+      icon: <Plus className="w-4 h-4 sm:mr-2" />,
+    },
+  ]
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <Link href="/">
-              <Button variant="outline">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Home
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900">Script Library</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            {meditations.length > 0 && (
-              <Button onClick={exportMeditations} variant="outline" disabled={meditations.length === 0}>
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
-            )}
-            <div>
-              <input type="file" accept=".json" onChange={importMeditations} className="hidden" id="import-file" />
-              <Button asChild variant="outline">
-                <label htmlFor="import-file" className="cursor-pointer">
-                  <Upload className="w-4 h-4 mr-2" />
-                  Import
-                </label>
-              </Button>
-            </div>
-            <Link href="/editor">
-              <Button>
-                <Plus className="w-4 h-4 mr-2" />
-                New Script
-              </Button>
-            </Link>
-          </div>
-        </div>
+        <PageHeader
+          title="Script Library"
+          backHref="/"
+          backLabel="Back to Home"
+          actions={headerActions}
+        />
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json"
+          onChange={importMeditations}
+          className="hidden"
+        />
 
         {meditations.length === 0 ? (
           <Card className="max-w-md mx-auto">
