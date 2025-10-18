@@ -9,6 +9,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
+import { formatDuration } from "@/lib/meditation-utils"
 
 type TextBlock = {
   id: string
@@ -246,11 +247,6 @@ export default function PlayerPage() {
     advanceToNextBlock()
   }
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins}:${secs.toString().padStart(2, "0")}`
-  }
 
   const getProgress = () => {
     if (!meditation || meditation.blocks.length === 0) return 0
@@ -319,7 +315,7 @@ export default function PlayerPage() {
             <CardContent className="space-y-6">
               <div className="text-center">
                 <div className="text-6xl font-light text-gray-600 mb-2">
-                  {pauseTimeRemaining > 0 ? formatTime(pauseTimeRemaining) : ""}
+                  {pauseTimeRemaining > 0 ? formatDuration(pauseTimeRemaining) : ""}
                 </div>
                 <div className="text-lg text-gray-700 min-h-[2rem]">
                   {playState === "finished" ? (
@@ -403,7 +399,7 @@ export default function PlayerPage() {
                       <span className="text-sm font-medium text-gray-500">{index + 1}.</span>
                       <span className="text-sm font-medium capitalize">{block.type}</span>
                       {block.type === "pause" && (
-                        <span className="text-sm text-gray-600">({formatTime(block.duration)})</span>
+                        <span className="text-sm text-gray-600">({formatDuration(block.duration)})</span>
                       )}
                     </div>
                     {block.type === "text" && (

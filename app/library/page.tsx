@@ -9,7 +9,8 @@ import { Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload } from
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { Meditation, MeditationBlock } from "@/app/player/page"
+import { Meditation } from "@/app/player/page"
+import { calculateTotalDuration, formatDuration } from "@/lib/meditation-utils"
 
 export default function LibraryPage() {
   const router = useRouter()
@@ -48,15 +49,6 @@ export default function LibraryPage() {
     })
   }
 
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins}:${secs.toString().padStart(2, "0")}`
-  }
-
-  const getTotalDuration = (blocks: MeditationBlock[]) => {
-    return blocks.filter((b) => b.type === "pause").reduce((sum, b) => sum + (b.duration || 0), 0)
-  }
 
   const exportMeditations = () => {
     const dataStr = JSON.stringify(meditations, null, 2)
@@ -231,7 +223,7 @@ export default function LibraryPage() {
                       </div>
                       <div className="flex items-center gap-1">
                         <Clock className="w-4 h-4 text-green-600" />
-                        <span>{formatDuration(getTotalDuration(meditation.blocks))}</span>
+                        <span>{formatDuration(calculateTotalDuration(meditation.blocks))}</span>
                       </div>
                     </div>
                   </div>

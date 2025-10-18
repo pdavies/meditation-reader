@@ -10,6 +10,7 @@ import { Clock, MessageSquare, Play, Save, Trash2, GripVertical } from "lucide-r
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
+import { calculateSpeakingTime, calculatePauseTime, calculateTotalDuration, formatDuration } from "@/lib/meditation-utils"
 import {
   DndContext,
   closestCenter,
@@ -30,12 +31,6 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-function formatDuration(seconds: number) {
-  seconds = Math.round(seconds)
-  const mins = Math.floor(seconds / 60)
-  const secs = seconds % 60
-  return `${mins}:${secs.toString().padStart(2, "0")}`
-}
 
 interface SortableItemProps {
   block: MeditationBlock;
@@ -247,9 +242,6 @@ export default function EditorPage() {
     router.push("/player?preview=true")
   }
 
-  const estSpeakingTime = blocks.filter((b) => b.type === "text").reduce((sum, b) => sum + b.content.length, 0) / 10
-  const pauseTime = blocks.filter((b) => b.type === "pause").reduce((sum, b) => sum + b.duration, 0)
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
@@ -361,19 +353,19 @@ export default function EditorPage() {
                   <div className="flex justify-between">
                     <span>Approximate speaking time:</span>
                     <span className="font-medium">
-                      {formatDuration(estSpeakingTime)}
+                      {formatDuration(calculateSpeakingTime(blocks))}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Pause time:</span>
                     <span className="font-medium">
-                      {formatDuration(pauseTime)}
+                      {formatDuration(calculatePauseTime(blocks))}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Approximate total time:</span>
                     <span className="font-medium">
-                      {formatDuration(estSpeakingTime + pauseTime)}
+                      {formatDuration(calculateTotalDuration(blocks))}
                     </span>
                   </div>
                 </div>
