@@ -397,14 +397,12 @@ export default function PlayerPage() {
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-sm font-medium text-gray-500">{index + 1}.</span>
-                      <span className="text-sm font-medium capitalize">{block.type}</span>
-                      {block.type === "pause" && (
-                        <span className="text-sm text-gray-600">({formatDuration(block.duration)})</span>
+                      {block.type === "text" ? (
+                        <span className="text-sm text-gray-700 italic">{block.content}</span>
+                      ) : (
+                        <span className="text-sm text-gray-400">({formatDuration(block.duration)} pause)</span>
                       )}
                     </div>
-                    {block.type === "text" && (
-                      <p className="text-sm text-gray-700 italic">&quot;{block.content}&quot;</p>
-                    )}
                   </div>
                 ))}
               </div>
