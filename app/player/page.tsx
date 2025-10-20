@@ -96,7 +96,7 @@ export default function PlayerPage() {
     if (stored) {
       setMeditation(JSON.parse(stored))
     } else {
-      router.push("/library")
+      router.push("/")
     }
 
     // Check if audio service is available
@@ -271,7 +271,7 @@ export default function PlayerPage() {
       <div className="container mx-auto px-4 py-8">
         <PageHeader
           title={`${isPreview ? "Preview: " : ""}${meditation.title}`}
-          backHref={isPreview ? "/editor" : "/library"}
+          backHref={isPreview ? "/editor" : "/"}
           backLabel="Back"
           actions={[{
             type: "link",

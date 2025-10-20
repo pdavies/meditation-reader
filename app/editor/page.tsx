@@ -156,7 +156,7 @@ export default function EditorPage() {
         setBlocks(meditation.blocks)
       } else {
         // If no edit data found, redirect to library
-        router.push("/library")
+        router.push("/")
       }
     }
   }, [editId, router])
