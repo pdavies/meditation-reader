@@ -334,7 +334,7 @@ export default function PlayerPage() {
                 <div className="flex justify-between text-sm text-gray-600">
                   <span>Progress</span>
                   <span>
-                    {Math.min(currentBlockIndex, meditation.blocks.length)} / {meditation.blocks.length} blocks
+                    {Math.min(currentBlockIndex, meditation.blocks.length)} / {meditation.blocks.length}
                   </span>
                 </div>
                 <Progress value={getProgress()} className="h-2" />
