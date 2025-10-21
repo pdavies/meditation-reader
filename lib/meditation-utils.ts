@@ -1,4 +1,4 @@
-import { MeditationBlock } from "@/app/player/page"
+import type { MeditationBlock } from "@/app/player/page"
 
 export function calculateSpeakingTime(blocks: MeditationBlock[]): number {
   return blocks

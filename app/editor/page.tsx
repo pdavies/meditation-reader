@@ -220,7 +220,7 @@ export default function EditorPage() {
       existingMeditations.push(meditation)
       localStorage.setItem("meditations", JSON.stringify(existingMeditations))
     }
-    router.push("/library")
+    router.push("/")
   }
 
   const previewMeditation = () => {
