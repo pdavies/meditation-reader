@@ -9,6 +9,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
+import { formatDuration, calculateTotalDuration } from "@/lib/meditation-utils"
 
 type TextBlock = {
   id: string
@@ -45,8 +46,11 @@ export default function PlayerPage() {
   const [pauseTimeRemaining, setPauseTimeRemaining] = useState(0)
   const [audioError, setAudioError] = useState<string | null>(null)
   const [audioService] = useState(() => new AudioService())
+  // Per-second speech tracking to show progress within speech segments
+  const [speechElapsed, setSpeechElapsed] = useState(0)
   
   const pauseTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const speechTimerRef = useRef<NodeJS.Timeout | null>(null)
   const isPlayingRef = useRef(false)
   const isResumingRef = useRef(false)
   const blockRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -75,6 +79,10 @@ export default function PlayerPage() {
       clearTimeout(pauseTimerRef.current)
       pauseTimerRef.current = null
     }
+    if (speechTimerRef.current) {
+      clearInterval(speechTimerRef.current)
+      speechTimerRef.current = null
+    }
   }, [])
 
   const cleanupAudio = useCallback(() => audioService.stop(), [audioService])
@@ -83,10 +91,14 @@ export default function PlayerPage() {
     setPlayState("idle")
     setCurrentBlockIndex(0)
     setPauseTimeRemaining(0)
+    setSpeechElapsed(0)
     setAudioError(null)
     cleanupTimers()
     cleanupAudio()
   }, [cleanupTimers, cleanupAudio])
+
+  const blockDurations = meditation?.blocks.map((b) => calculateTotalDuration([b])) || []
+  const totalEstimatedDuration = meditation ? calculateTotalDuration(meditation.blocks) : 0
 
   useEffect(() => {
     // Load meditation data
@@ -95,7 +107,7 @@ export default function PlayerPage() {
     if (stored) {
       setMeditation(JSON.parse(stored))
     } else {
-      router.push("/library")
+      router.push("/")
     }
 
     // Check if audio service is available
@@ -127,23 +139,48 @@ export default function PlayerPage() {
     if (block.type === "text" && block.content.trim()) {
       cleanupAudio()
       setAudioError(null)
+      // Start per-second tracking for speech
+      setSpeechElapsed(0)
+      if (speechTimerRef.current) {
+        clearInterval(speechTimerRef.current)
+        speechTimerRef.current = null
+      }
+      speechTimerRef.current = setInterval(() => {
+        if (isPlayingRef.current) setSpeechElapsed((prev) => prev + 1)
+      }, 1000)
       
       const result = await audioService.speak(block.content)
       
       if (result.success) {
         console.log(`Audio finished for block ${currentBlockIndex}`)
+        if (speechTimerRef.current) {
+          clearInterval(speechTimerRef.current)
+          speechTimerRef.current = null
+        }
+        // Speech progress is clamped to its allotted region via getProgress
         if (isPlayingRef.current) {
           setTimeout(() => advanceToNextBlock(), 100)
         }
       } else {
         console.error("Audio playback failed:", result.error)
         setAudioError(result.error || "Audio playback failed")
+        // Failure still advances to next block; progress is derived
+        if (speechTimerRef.current) {
+          clearInterval(speechTimerRef.current)
+          speechTimerRef.current = null
+        }
         if (isPlayingRef.current) {
           setTimeout(() => advanceToNextBlock(), 1000)
         }
       }
     } else if (block.type === "pause") {
       setPauseTimeRemaining(block.duration)
+      // Stop speech timer when entering a pause
+      if (speechTimerRef.current) {
+        clearInterval(speechTimerRef.current)
+        speechTimerRef.current = null
+        setSpeechElapsed(0)
+      }
       
       // Start countdown directly here instead of in useEffect
       const runCountdown = (timeLeft: number) => {
@@ -156,6 +193,7 @@ export default function PlayerPage() {
         pauseTimerRef.current = setTimeout(() => {
           if (isPlayingRef.current) {
             setPauseTimeRemaining(timeLeft - 1)
+            // Pause progress is reflected via pauseTimeRemaining in getProgress
             runCountdown(timeLeft - 1)
           }
         }, 1000)
@@ -193,6 +231,7 @@ export default function PlayerPage() {
     setAudioError(null)
     setPauseTimeRemaining(0)
     setCurrentBlockIndex(0)
+    setSpeechElapsed(0)
     
     processBlock(meditation.blocks[0])
   }
@@ -225,6 +264,7 @@ export default function PlayerPage() {
           pauseTimerRef.current = setTimeout(() => {
             if (isPlayingRef.current) {
               setPauseTimeRemaining(timeLeft - 1)
+              // Progress derived; ticking handled by pauseTimeRemaining
               runCountdown(timeLeft - 1)
             }
           }, 1000)
@@ -233,6 +273,7 @@ export default function PlayerPage() {
         runCountdown(pauseTimeRemaining)
       } else {
         // For text blocks or fresh start, process normally
+        setSpeechElapsed(0)
         processBlock(currentBlock)
       }
     }
@@ -246,15 +287,25 @@ export default function PlayerPage() {
     advanceToNextBlock()
   }
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins}:${secs.toString().padStart(2, "0")}`
-  }
 
   const getProgress = () => {
-    if (!meditation || meditation.blocks.length === 0) return 0
-    return (Math.min(currentBlockIndex, meditation.blocks.length) / meditation.blocks.length) * 100
+    if (!meditation || meditation.blocks.length === 0 || totalEstimatedDuration === 0) return 0
+    const idx = currentBlockIndex
+    const completedBefore = blockDurations.slice(0, Math.min(idx, blockDurations.length)).reduce((a, b) => a + b, 0)
+    let inProgress = 0
+    if (idx < meditation.blocks.length) {
+      const current = meditation.blocks[idx]
+      const allotted = blockDurations[idx] || 0
+      if (current?.type === "pause") {
+        const elapsedPause = Math.max(0, Math.min(allotted, allotted - pauseTimeRemaining))
+        inProgress = elapsedPause
+      } else {
+        // For speech blocks, show per-second movement (clamped to allotted)
+        inProgress = Math.min(speechElapsed, allotted)
+      }
+    }
+    const elapsed = Math.min(completedBefore + inProgress, totalEstimatedDuration)
+    return (elapsed / totalEstimatedDuration) * 100
   }
 
   if (!meditation) {
@@ -275,7 +326,7 @@ export default function PlayerPage() {
       <div className="container mx-auto px-4 py-8">
         <PageHeader
           title={`${isPreview ? "Preview: " : ""}${meditation.title}`}
-          backHref={isPreview ? "/editor" : "/library"}
+          backHref={isPreview ? "/editor" : "/"}
           backLabel="Back"
           actions={[{
             type: "link",
@@ -319,7 +370,7 @@ export default function PlayerPage() {
             <CardContent className="space-y-6">
               <div className="text-center">
                 <div className="text-6xl font-light text-gray-600 mb-2">
-                  {pauseTimeRemaining > 0 ? formatTime(pauseTimeRemaining) : ""}
+                  {pauseTimeRemaining > 0 ? formatDuration(pauseTimeRemaining) : ""}
                 </div>
                 <div className="text-lg text-gray-700 min-h-[2rem]">
                   {playState === "finished" ? (
@@ -338,7 +389,7 @@ export default function PlayerPage() {
                 <div className="flex justify-between text-sm text-gray-600">
                   <span>Progress</span>
                   <span>
-                    {Math.min(currentBlockIndex, meditation.blocks.length)} / {meditation.blocks.length} blocks
+                    {Math.min(currentBlockIndex + 1, meditation.blocks.length)} / {meditation.blocks.length}
                   </span>
                 </div>
                 <Progress value={getProgress()} className="h-2" />
@@ -401,14 +452,12 @@ export default function PlayerPage() {
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-sm font-medium text-gray-500">{index + 1}.</span>
-                      <span className="text-sm font-medium capitalize">{block.type}</span>
-                      {block.type === "pause" && (
-                        <span className="text-sm text-gray-600">({formatTime(block.duration)})</span>
+                      {block.type === "text" ? (
+                        <span className="text-sm text-gray-700 italic">{block.content}</span>
+                      ) : (
+                        <span className="text-sm text-gray-400">({formatDuration(block.duration)} pause)</span>
                       )}
                     </div>
-                    {block.type === "text" && (
-                      <p className="text-sm text-gray-700 italic">&quot;{block.content}&quot;</p>
-                    )}
                   </div>
                 ))}
               </div>

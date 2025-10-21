@@ -136,7 +136,7 @@ export default function SettingsPage() {
       <div className="container mx-auto px-4 py-8">
         <PageHeader
           title="Settings"
-          backHref="/library"
+          backHref="/"
           backLabel="Back to Library"
         />
 
