@@ -116,7 +116,7 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
 export default function EditorPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const editId = searchParams.get("editId")
+  const scriptId = searchParams.get("id")
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [blocks, setBlocks] = useState<MeditationBlock[]>([])
@@ -147,9 +147,9 @@ export default function EditorPage() {
   }
 
   useEffect(() => {
-    if (editId) {
+    if (scriptId) {
       const meditations = JSON.parse(localStorage.getItem("meditations") || "[]")
-      const meditation = meditations.find((m: Meditation) => m.id === editId)
+      const meditation = meditations.find((m: Meditation) => m.id === scriptId)
       if (meditation) {
         setTitle(meditation.title)
         setDescription(meditation.description)
@@ -159,7 +159,7 @@ export default function EditorPage() {
         router.push("/")
       }
     }
-  }, [editId, router])
+  }, [scriptId, router])
 
   const addTextBlock = () => {
     const newBlock: MeditationBlock = {
@@ -195,10 +195,10 @@ export default function EditorPage() {
 
     const existingMeditations = JSON.parse(localStorage.getItem("meditations") || "[]")
 
-    if (editId) {
+    if (scriptId) {
       // Update existing meditation
       const updatedMeditations = existingMeditations.map((m: Meditation) =>
-        m.id === editId
+        m.id === scriptId
           ? {
               ...m,
               title: title.trim(),
@@ -227,7 +227,7 @@ export default function EditorPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
         <PageHeader
-          title={editId ? `Edit ${title}` : "Script Editor"}
+          title={scriptId ? `Edit ${title}` : "Script Editor"}
           backHref="/"
           backLabel="Back to Home"
         />

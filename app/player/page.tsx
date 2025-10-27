@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Pause, Play, SkipForward, Square, AlertCircle, Settings, Edit } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
 import { formatDuration, calculateTotalDuration } from "@/lib/meditation-utils"
@@ -37,6 +37,8 @@ type PlayState = "idle" | "playing" | "paused" | "finished"
 
 export default function PlayerPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const scriptId = searchParams.get("id")
 
   const [meditation, setMeditation] = useState<Meditation | null>(null)
   const [currentBlockIndex, setCurrentBlockIndex] = useState(0)
@@ -100,9 +102,9 @@ export default function PlayerPage() {
 
   useEffect(() => {
     // Load meditation data
-    const stored = sessionStorage.getItem("currentMeditation")
+    const stored = localStorage.getItem("meditations")
     if (stored) {
-      setMeditation(JSON.parse(stored))
+      setMeditation(JSON.parse(stored).find((m: Meditation) => m.id === scriptId))
     } else {
       router.push("/")
     }
@@ -111,7 +113,7 @@ export default function PlayerPage() {
     if (!audioService.isAvailable()) {
       setAudioError("No audio backends are available")
     }
-  }, [router, audioService])
+  }, [router, audioService, scriptId])
 
   const advanceToNextBlock = useCallback(() => {
     if (!meditation) return
@@ -328,7 +330,7 @@ export default function PlayerPage() {
           actions={[
             {
               type: "link",
-              href: `/editor?editId=${meditation.id}`,
+              href: `/editor?id=${meditation.id}`,
               label: "Edit",
               icon: <Edit className="w-4 h-4 sm:mr-2" />,
               variant: "outline"

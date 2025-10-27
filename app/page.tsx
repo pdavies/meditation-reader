@@ -19,9 +19,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const saved = localStorage.getItem("meditations")
-    if (saved) {
-      setMeditations(JSON.parse(saved))
-    }
+    if (saved) setMeditations(JSON.parse(saved))
   }, [])
 
   const deleteMeditation = (id: string) => {
@@ -30,15 +28,6 @@ export default function HomePage() {
       setMeditations(updated)
       localStorage.setItem("meditations", JSON.stringify(updated))
     }
-  }
-
-  const playMeditation = (meditation: Meditation) => {
-    sessionStorage.setItem("currentMeditation", JSON.stringify(meditation))
-    router.push("/player")
-  }
-
-  const editMeditation = (meditation: Meditation) => {
-    router.push(`/editor?editId=${meditation.id}`)
   }
 
   const formatDate = (dateString: string) => {
@@ -269,14 +258,14 @@ export default function HomePage() {
                   </div>
 
                   <div className="flex gap-2 pt-4">
-                    <Button onClick={() => playMeditation(meditation)} className="flex-1" size="sm">
+                    <Button onClick={() => router.push(`/player?id=${meditation.id}`)} className="flex-1" size="sm">
                       <Play className="w-4 h-4 mr-2" />
                       Play
                     </Button>
-                    <Button onClick={() => editMeditation(meditation)} variant="outline" size="sm">
+                    <Button onClick={() => router.push(`/editor?id=${meditation.id}`)} variant="outline" size="sm">
                       <Edit className="w-4 h-4" />
                     </Button>
-                    <Button onClick={() => deleteMeditation(meditation.id)} variant="outline" size="sm">
+                    <Button onClick={() => deleteMeditation(meditation.id)} variant="destructive" size="sm">
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
