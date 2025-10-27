@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Clock, MessageSquare, Play, Save, Trash2, GripVertical } from "lucide-react"
+import { Clock, MessageSquare, Save, Trash2, GripVertical } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
@@ -223,25 +223,6 @@ export default function EditorPage() {
     router.push("/")
   }
 
-  const previewMeditation = () => {
-    if (blocks.length === 0) {
-      alert("The script is empty. There is nothing to preview!")
-      return
-    }
-
-    const meditation: Meditation = {
-      id: "preview",
-      title: title || "Preview",
-      description,
-      blocks,
-      createdAt: new Date().toISOString(),
-    }
-
-    // Store in sessionStorage for preview
-    sessionStorage.setItem("previewMeditation", JSON.stringify(meditation))
-    router.push("/player?preview=true")
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
@@ -333,10 +314,6 @@ export default function EditorPage() {
                 <CardTitle>Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button onClick={previewMeditation} className="w-full bg-transparent" variant="outline">
-                  <Play className="w-4 h-4 mr-2" />
-                  Preview
-                </Button>
                 <Button onClick={saveMeditation} className="w-full">
                   <Save className="w-4 h-4 mr-2" />
                   Save

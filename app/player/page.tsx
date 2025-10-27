@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Pause, Play, SkipForward, Square, AlertCircle, Settings, Edit } from "lucide-react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
 import { formatDuration, calculateTotalDuration } from "@/lib/meditation-utils"
@@ -37,8 +37,6 @@ type PlayState = "idle" | "playing" | "paused" | "finished"
 
 export default function PlayerPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const isPreview = searchParams.get("preview") === "true"
 
   const [meditation, setMeditation] = useState<Meditation | null>(null)
   const [currentBlockIndex, setCurrentBlockIndex] = useState(0)
@@ -102,8 +100,7 @@ export default function PlayerPage() {
 
   useEffect(() => {
     // Load meditation data
-    const storageKey = isPreview ? "previewMeditation" : "currentMeditation"
-    const stored = sessionStorage.getItem(storageKey)
+    const stored = sessionStorage.getItem("currentMeditation")
     if (stored) {
       setMeditation(JSON.parse(stored))
     } else {
@@ -114,7 +111,7 @@ export default function PlayerPage() {
     if (!audioService.isAvailable()) {
       setAudioError("No audio backends are available")
     }
-  }, [isPreview, router, audioService])
+  }, [router, audioService])
 
   const advanceToNextBlock = useCallback(() => {
     if (!meditation) return
@@ -325,8 +322,8 @@ export default function PlayerPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
         <PageHeader
-          title={`${isPreview ? "Preview: " : ""}${meditation.title}`}
-          backHref={isPreview ? "/editor" : "/"}
+          title={meditation.title}
+          backHref="/"
           backLabel="Back"
           actions={[
             {
