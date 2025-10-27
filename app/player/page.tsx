@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { Pause, Play, SkipForward, Square, AlertCircle, Settings } from "lucide-react"
+import { Pause, Play, SkipForward, Square, AlertCircle, Settings, Edit } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
@@ -328,7 +328,15 @@ export default function PlayerPage() {
           title={`${isPreview ? "Preview: " : ""}${meditation.title}`}
           backHref={isPreview ? "/editor" : "/"}
           backLabel="Back"
-          actions={[{
+          actions={[
+            {
+              type: "link",
+              href: `/editor?editId=${meditation.id}`,
+              label: "Edit",
+              icon: <Edit className="w-4 h-4 sm:mr-2" />,
+              variant: "outline"
+            },
+            {
             type: "link",
             href: "/settings",
             label: "Audio Settings",
