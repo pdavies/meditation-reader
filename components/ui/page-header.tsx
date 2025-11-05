@@ -53,7 +53,7 @@ export function PageHeader({
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 truncate">{title}</h1>
       </div>
       {actions && actions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0 justify-end">
+        <div className="flex flex-nowrap items-center gap-2 sm:gap-3 shrink-0 justify-end">
           {actions.map((action, idx) => {
             const content = (
               <>

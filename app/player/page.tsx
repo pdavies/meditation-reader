@@ -338,7 +338,7 @@ export default function PlayerPage() {
             {
             type: "link",
             href: "/settings",
-            label: "Audio Settings",
+            label: "Settings",
             icon: <Settings className="w-4 h-4 sm:mr-2" />,
             variant: "outline"
           }]}
