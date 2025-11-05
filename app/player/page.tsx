@@ -10,6 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
 import { formatDuration, calculateTotalDuration } from "@/lib/meditation-utils"
+import { SettingsManager } from "@/lib/settings"
 
 type TextBlock = {
   id: string
@@ -136,6 +137,19 @@ export default function PlayerPage() {
 
   const processBlock = useCallback(async (block: MeditationBlock) => {
     if (block.type === "text" && block.content.trim()) {
+      // Vibrate if enabled and supported
+      const settings = SettingsManager.getSettings()
+      if (settings.vibrateOnTextBlock && 'vibrate' in navigator) {
+        try {
+          if (!navigator.vibrate(100)) {
+            console.debug('Vibration not available')
+          }
+        } catch (error) {
+          // Silently fail if vibration is not supported or fails
+          console.debug('Vibration not available:', error)
+        }
+      }
+      
       cleanupAudio()
       setAudioError(null)
       // Start per-second tracking for speech
@@ -356,7 +370,7 @@ export default function PlayerPage() {
                 </div>
                 <p className="text-sm text-orange-700 mt-2">
                   Playback will continue, but audio may not be available. 
-                  Try <Link href="/settings" className="underline">adjusting audio settings</Link>.
+                  Try <Link href="/settings" className="underline">adjusting settings</Link>.
                 </p>
               </CardContent>
             </Card>
