@@ -20,6 +20,11 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: defaultCache,
+  precacheOptions: {
+    // Ignore all URL parameters when matching precached pages
+    // This allows /editor?id=123 to match the precached /editor
+    ignoreURLParametersMatching: [/.*/],
+  },
 });
 
 serwist.addEventListeners();
