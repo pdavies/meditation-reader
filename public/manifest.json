@@ -1,0 +1,11 @@
+{
+  "name": "Script Reader",
+  "short_name": "Script Reader",
+  "description": "Read and play custom scripts",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": [
+  ]
+}
