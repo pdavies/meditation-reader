@@ -248,7 +248,7 @@ export default function HomePage() {
                     <div className="flex items-center gap-4 text-sm">
                       <div className="flex items-center gap-1">
                         <MessageSquare className="w-4 h-4 text-blue-600" />
-                        <span>{meditation.blocks.filter((b) => b.type === "text").length}</span>
+                        <span>{meditation.blocks.length}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Clock className="w-4 h-4 text-green-600" />

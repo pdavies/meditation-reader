@@ -12,19 +12,11 @@ import { AudioService } from "@/lib/audio-service"
 import { formatDuration, calculateTotalDuration } from "@/lib/meditation-utils"
 
 
-type TextBlock = {
+export type MeditationBlock = {
   id: string
-  type: "text"
   content: string
+  pauseAfter: number
 }
-
-type PauseBlock = {
-  id: string
-  type: "pause"
-  duration: number
-}
-
-export type MeditationBlock = TextBlock | PauseBlock
 
 export interface Meditation {
   id: string
@@ -49,6 +41,8 @@ export default function PlayerPage() {
   const [audioService] = useState(() => new AudioService())
   // Per-second speech tracking to show progress within speech segments
   const [speechElapsed, setSpeechElapsed] = useState(0)
+  const [blockPhase, setBlockPhase] = useState<"speaking" | "paused">("speaking")
+  const [speechDone, setSpeechDone] = useState(false)
   
   const pauseTimerRef = useRef<NodeJS.Timeout | null>(null)
   const speechTimerRef = useRef<NodeJS.Timeout | null>(null)
@@ -93,6 +87,8 @@ export default function PlayerPage() {
     setCurrentBlockIndex(0)
     setPauseTimeRemaining(0)
     setSpeechElapsed(0)
+    setBlockPhase("speaking")
+    setSpeechDone(false)
     setAudioError(null)
     cleanupTimers()
     cleanupAudio()
@@ -135,12 +131,37 @@ export default function PlayerPage() {
     })
   }, [meditation, cleanupAudio])
 
+  const startPausePhase = useCallback((duration: number) => {
+    setBlockPhase("paused")
+    setPauseTimeRemaining(duration)
+
+    const runCountdown = (timeLeft: number) => {
+      if (timeLeft <= 0) {
+        setPauseTimeRemaining(0)
+        setTimeout(() => advanceToNextBlock(), 100)
+        return
+      }
+
+      pauseTimerRef.current = setTimeout(() => {
+        if (isPlayingRef.current) {
+          setPauseTimeRemaining(timeLeft - 1)
+          runCountdown(timeLeft - 1)
+        }
+      }, 1000)
+    }
+
+    runCountdown(duration)
+  }, [advanceToNextBlock])
+
   const processBlock = useCallback(async (block: MeditationBlock) => {
-    if (block.type === "text" && block.content.trim()) {
+    setBlockPhase("speaking")
+    setSpeechDone(false)
+    setSpeechElapsed(0)
+
+    if (block.content.trim()) {
       cleanupAudio()
       setAudioError(null)
       // Start per-second tracking for speech
-      setSpeechElapsed(0)
       if (speechTimerRef.current) {
         clearInterval(speechTimerRef.current)
         speechTimerRef.current = null
@@ -148,65 +169,37 @@ export default function PlayerPage() {
       speechTimerRef.current = setInterval(() => {
         if (isPlayingRef.current) setSpeechElapsed((prev) => prev + 1)
       }, 1000)
-      
+
       const result = await audioService.speak(block.content)
-      
-      if (result.success) {
-        console.log(`Audio finished for block ${currentBlockIndex}`)
-        if (speechTimerRef.current) {
-          clearInterval(speechTimerRef.current)
-          speechTimerRef.current = null
-        }
-        // Speech progress is clamped to its allotted region via getProgress
-        if (isPlayingRef.current) {
-          setTimeout(() => advanceToNextBlock(), 100)
-        }
-      } else {
-        console.error("Audio playback failed:", result.error)
-        setAudioError(result.error || "Audio playback failed")
-        // Failure still advances to next block; progress is derived
-        if (speechTimerRef.current) {
-          clearInterval(speechTimerRef.current)
-          speechTimerRef.current = null
-        }
-        if (isPlayingRef.current) {
-          setTimeout(() => advanceToNextBlock(), 1000)
-        }
-      }
-    } else if (block.type === "pause") {
-      setPauseTimeRemaining(block.duration)
-      // Stop speech timer when entering a pause
+
       if (speechTimerRef.current) {
         clearInterval(speechTimerRef.current)
         speechTimerRef.current = null
-        setSpeechElapsed(0)
       }
-      
-      // Start countdown directly here instead of in useEffect
-      const runCountdown = (timeLeft: number) => {
-        if (timeLeft <= 0) {
-          setPauseTimeRemaining(0)
-          setTimeout(() => advanceToNextBlock(), 100)
-          return
-        }
-        
-        pauseTimerRef.current = setTimeout(() => {
-          if (isPlayingRef.current) {
-            setPauseTimeRemaining(timeLeft - 1)
-            // Pause progress is reflected via pauseTimeRemaining in getProgress
-            runCountdown(timeLeft - 1)
-          }
-        }, 1000)
+      setSpeechDone(true)
+
+      if (!result.success) {
+        console.error("Audio playback failed:", result.error)
+        setAudioError(result.error || "Audio playback failed")
       }
-      
-      runCountdown(block.duration)
-    } else {
-      // Empty text block, skip it
+
       if (isPlayingRef.current) {
+        if (block.pauseAfter > 0) {
+          startPausePhase(block.pauseAfter)
+        } else {
+          setTimeout(() => advanceToNextBlock(), 100)
+        }
+      }
+    } else {
+      // Empty content — skip straight to pause or advance
+      setSpeechDone(true)
+      if (block.pauseAfter > 0) {
+        startPausePhase(block.pauseAfter)
+      } else if (isPlayingRef.current) {
         setTimeout(advanceToNextBlock, 100)
       }
     }
-  }, [audioService, cleanupAudio, advanceToNextBlock, currentBlockIndex])
+  }, [audioService, cleanupAudio, advanceToNextBlock, startPausePhase])
 
   // Process blocks when index changes
   useEffect(() => {
@@ -232,7 +225,9 @@ export default function PlayerPage() {
     setPauseTimeRemaining(0)
     setCurrentBlockIndex(0)
     setSpeechElapsed(0)
-    
+    setBlockPhase("speaking")
+    setSpeechDone(false)
+
     processBlock(meditation.blocks[0])
   }
 
@@ -249,32 +244,33 @@ export default function PlayerPage() {
 
     const currentBlock = meditation?.blocks[currentBlockIndex]
     if (currentBlock) {
-      if (currentBlock.type === "pause" && pauseTimeRemaining > 0) {
+      if (blockPhase === "paused" && pauseTimeRemaining > 0) {
         // Resume pause countdown from remaining time
         const runCountdown = (timeLeft: number) => {
           if (timeLeft <= 0) {
             setPauseTimeRemaining(0)
             setTimeout(() => {
-              isResumingRef.current = false // Clear flag before advancing
+              isResumingRef.current = false
               advanceToNextBlock()
             }, 100)
             return
           }
-          
+
           pauseTimerRef.current = setTimeout(() => {
             if (isPlayingRef.current) {
               setPauseTimeRemaining(timeLeft - 1)
-              // Progress derived; ticking handled by pauseTimeRemaining
               runCountdown(timeLeft - 1)
             }
           }, 1000)
         }
-        
+
         runCountdown(pauseTimeRemaining)
       } else {
-        // For text blocks or fresh start, process normally
+        // Re-speak the block from scratch
         setSpeechElapsed(0)
+        setSpeechDone(false)
         processBlock(currentBlock)
+        isResumingRef.current = false
       }
     }
   }
@@ -295,13 +291,13 @@ export default function PlayerPage() {
     let inProgress = 0
     if (idx < meditation.blocks.length) {
       const current = meditation.blocks[idx]
-      const allotted = blockDurations[idx] || 0
-      if (current?.type === "pause") {
-        const elapsedPause = Math.max(0, Math.min(allotted, allotted - pauseTimeRemaining))
-        inProgress = elapsedPause
+      const speakingEstimate = current.content.length / 10
+      if (blockPhase === "speaking" && !speechDone) {
+        inProgress = Math.min(speechElapsed, speakingEstimate)
       } else {
-        // For speech blocks, show per-second movement (clamped to allotted)
-        inProgress = Math.min(speechElapsed, allotted)
+        // Speech done — count full speaking estimate + pause progress
+        const pauseElapsed = current.pauseAfter - pauseTimeRemaining
+        inProgress = speakingEstimate + Math.max(0, pauseElapsed)
       }
     }
     const elapsed = Math.min(completedBefore + inProgress, totalEstimatedDuration)
@@ -378,15 +374,13 @@ export default function PlayerPage() {
             <CardContent className="space-y-6">
               <div className="text-center">
                 <div className="text-6xl font-light text-gray-600 mb-2">
-                  {pauseTimeRemaining > 0 ? formatDuration(pauseTimeRemaining) : ""}
+                  {blockPhase === "paused" && pauseTimeRemaining > 0 ? formatDuration(pauseTimeRemaining) : ""}
                 </div>
                 <div className="text-lg text-gray-700 min-h-[2rem]">
                   {playState === "finished" ? (
                     <span className="text-green-600 font-medium">Complete 🧘‍♀️</span>
                   ) : currentBlock ? (
-                    currentBlock.type === "text" && (
-                      <span className="italic">{currentBlock.content}</span>
-                    )
+                    <span className="italic">{currentBlock.content}</span>
                   ) : (
                     <span>Press play to begin</span>
                   )}
@@ -457,10 +451,9 @@ export default function PlayerPage() {
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-sm font-medium text-gray-500">{index + 1}.</span>
-                      {block.type === "text" ? (
-                        <span className="text-sm text-gray-700 italic">{block.content}</span>
-                      ) : (
-                        <span className="text-sm text-gray-400">({formatDuration(block.duration)} pause)</span>
+                      <span className="text-sm text-gray-700 italic">{block.content}</span>
+                      {block.pauseAfter > 0 && (
+                        <span className="text-sm text-gray-400">({formatDuration(block.pauseAfter)} pause)</span>
                       )}
                     </div>
                   </div>
