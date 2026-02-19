@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Clock, MessageSquare, Save, Trash2, GripVertical } from "lucide-react"
+import { Plus, Save, Trash2, GripVertical } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
@@ -71,44 +71,37 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
           >
             <GripVertical className="w-4 h-4 text-gray-400" />
           </div>
-          {block.type === "text" ? (
-            <MessageSquare className="w-4 h-4 text-blue-600" />
-          ) : (
-            <Clock className="w-4 h-4 text-green-600" />
-          )}
-          <span className="text-sm font-medium capitalize">{block.type}</span>
+          <span className="text-sm font-medium">Block</span>
         </div>
         <Button onClick={() => deleteBlock(block.id)} variant="ghost" size="sm">
           <Trash2 className="w-4 h-4" />
         </Button>
       </div>
 
-      {block.type === "text" ? (
+      <div className="space-y-3">
         <Textarea
           value={block.content}
           onChange={(e) => updateBlock(block.id, { content: e.target.value })}
           placeholder="Enter text to be spoken..."
           rows={3}
         />
-      ) : (
-        <div className="space-y-2">
-          <div className="flex items-center gap-4">
-            <Input
-              type="number"
-              value={block.duration || ""}
-              onChange={(e) =>
-                updateBlock(block.id, { duration: Number.parseInt(e.target.value) || 0 })
-              }
-              min="1"
-              max="3600"
-              className="w-24"
-            />
-            <span className="text-sm text-gray-600">
-              seconds ({formatDuration(block.duration)})
-            </span>
-          </div>
+        <div className="flex items-center gap-4">
+          <Label className="text-sm text-gray-600 whitespace-nowrap">Then pause for</Label>
+          <Input
+            type="number"
+            value={block.pauseAfter}
+            onChange={(e) =>
+              updateBlock(block.id, { pauseAfter: Number.parseInt(e.target.value) || 0 })
+            }
+            min="0"
+            max="3600"
+            className="w-24"
+          />
+          <span className="text-sm text-gray-600">
+            seconds ({formatDuration(block.pauseAfter)})
+          </span>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -161,26 +154,17 @@ export default function EditorPage() {
     }
   }, [scriptId, router])
 
-  const addTextBlock = () => {
+  const addBlock = () => {
     const newBlock: MeditationBlock = {
       id: Date.now().toString(),
-      type: "text",
       content: "",
-    }
-    setBlocks([...blocks, newBlock])
-  }
-
-  const addPauseBlock = () => {
-    const newBlock: MeditationBlock = {
-      id: Date.now().toString(),
-      type: "pause",
-      duration: 60, // default 1 minute
+      pauseAfter: 60,
     }
     setBlocks([...blocks, newBlock])
   }
 
   const updateBlock = (id: string, update: Partial<MeditationBlock>) => {
-    setBlocks(blocks.map((block) => (block.id === id ? { ...block, ...update as MeditationBlock } : block)))
+    setBlocks(blocks.map((block) => (block.id === id ? { ...block, ...update } : block)))
   }
 
   const deleteBlock = (id: string) => {
@@ -268,8 +252,8 @@ export default function EditorPage() {
               <CardContent className="space-y-4">
                 {blocks.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
-                    <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>Click one of the buttons below to get started.</p>
+                    <Plus className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>Click the button below to get started.</p>
                   </div>
                 ) : (
                   <DndContext
@@ -295,13 +279,9 @@ export default function EditorPage() {
                   </DndContext>
                 )}
                 <div className="flex gap-2">
-                  <Button onClick={addTextBlock} size="sm">
-                    <MessageSquare className="w-4 h-4 mr-2" />
-                    Add speech
-                  </Button>
-                  <Button onClick={addPauseBlock} variant="outline" size="sm">
-                    <Clock className="w-4 h-4 mr-2" />
-                    Add pause
+                  <Button onClick={addBlock} size="sm">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add block
                   </Button>
                 </div>
               </CardContent>
