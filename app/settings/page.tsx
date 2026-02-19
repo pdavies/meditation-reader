@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Save, TestTube, Check, AlertCircle, Trash2, BarChart3, Sparkles, Vibrate } from "lucide-react"
+import { Save, TestTube, Check, AlertCircle, Trash2, BarChart3, Sparkles } from "lucide-react"
 import { useEffect, useState } from "react"
 import { AppSettings, SettingsManager } from "@/lib/settings"
 import { AudioService } from "@/lib/audio-service"
@@ -41,7 +41,6 @@ export default function SettingsPage() {
       const updatedSettings = SettingsManager.updateSettings({
         openaiApiKey: apiKey.trim() || undefined,
         audioBackend: settings.audioBackend,
-        vibrateOnTextBlock: settings.vibrateOnTextBlock,
         voice: settings.voice
       })
       setSettings(updatedSettings)
@@ -429,33 +428,6 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
-          {'vibrate' in navigator && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Vibrate className="w-5 h-5" />
-                  Vibration
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="checkbox"
-                    id="vibrate-on-text-block"
-                    checked={settings.vibrateOnTextBlock || false}
-                    onChange={(e) => setSettings({
-                      ...settings,
-                      vibrateOnTextBlock: e.target.checked
-                    })}
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                  />
-                  <Label htmlFor="vibrate-on-text-block" className="cursor-pointer">
-                    Vibrate when speech begins
-                  </Label>
-                </div>
-              </CardContent>
-            </Card>
-          )}
           <Button 
             onClick={handleSave} 
             disabled={isSaving}

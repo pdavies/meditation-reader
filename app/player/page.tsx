@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
 import { formatDuration, calculateTotalDuration } from "@/lib/meditation-utils"
-import { SettingsManager } from "@/lib/settings"
+
 
 export type MeditationBlock = {
   id: string
@@ -159,18 +159,6 @@ export default function PlayerPage() {
     setSpeechElapsed(0)
 
     if (block.content.trim()) {
-      // Vibrate if enabled and supported
-      const settings = SettingsManager.getSettings()
-      if (settings.vibrateOnTextBlock && 'vibrate' in navigator) {
-        try {
-          if (!navigator.vibrate(100)) {
-            console.debug('Vibration not available')
-          }
-        } catch (error) {
-          console.debug('Vibration not available:', error)
-        }
-      }
-
       cleanupAudio()
       setAudioError(null)
       // Start per-second tracking for speech

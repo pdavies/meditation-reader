@@ -1,7 +1,6 @@
 export interface AppSettings {
   openaiApiKey?: string
   audioBackend: 'speechSynthesis' | 'openai'
-  vibrateOnTextBlock?: boolean
   voice: {
     speechSynthesis: {
       rate: number
@@ -18,7 +17,6 @@ export interface AppSettings {
 
 const DEFAULT_SETTINGS: AppSettings = {
   audioBackend: 'speechSynthesis',
-  vibrateOnTextBlock: false,
   voice: {
     speechSynthesis: {
       rate: 0.8,
