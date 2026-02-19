@@ -41,7 +41,6 @@ export default function SettingsPage() {
       const updatedSettings = SettingsManager.updateSettings({
         openaiApiKey: apiKey.trim() || undefined,
         audioBackend: settings.audioBackend,
-
         voice: settings.voice
       })
       setSettings(updatedSettings)
