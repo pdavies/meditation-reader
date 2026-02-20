@@ -295,6 +295,27 @@ export default function PlayerPage() {
     advanceToNextBlock()
   }
 
+  const jumpToBlock = useCallback((index: number) => {
+    if (!meditation || index < 0 || index >= meditation.blocks.length) return
+
+    cleanupTimers()
+    cleanupAudio()
+    setPauseTimeRemaining(0)
+    setSpeechElapsed(0)
+    setSpeechDone(false)
+    setBlockPhase("speaking")
+    setAudioError(null)
+
+    // Prevent the block-processing effect from double-firing on index change
+    isResumingRef.current = true
+    isPlayingRef.current = true
+    setPlayState("playing")
+    setCurrentBlockIndex(index)
+
+    processBlock(meditation.blocks[index])
+    // Reset after the effect has had a chance to run
+    setTimeout(() => { isResumingRef.current = false }, 0)
+  }, [meditation, cleanupTimers, cleanupAudio, processBlock])
 
   const getProgress = () => {
     if (!meditation || meditation.blocks.length === 0 || totalEstimatedDuration === 0) return 0
@@ -458,14 +479,23 @@ export default function PlayerPage() {
                     key={block.id}
                     ref={(el) => { blockRefs.current[index] = el }}
                     className={`p-3 rounded-lg border ${
-                      index === currentBlockIndex ? "bg-blue-50 border-blue-200" : "bg-gray-50"
+                      index === currentBlockIndex && playState !== "idle" && playState !== "finished"
+                        ? "bg-blue-50 border-blue-200"
+                        : "bg-gray-50"
                     }`}
                   >
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => jumpToBlock(index)}
+                        className="flex-shrink-0 w-5 h-5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-600 flex items-center justify-center transition-colors"
+                        title={`Play from block ${index + 1}`}
+                      >
+                        <Play className="w-3 h-3 ml-0.5" />
+                      </button>
                       <span className="text-sm font-medium text-gray-500">{index + 1}.</span>
                       <span className="text-sm text-gray-700 italic">{block.content}</span>
                       {block.pauseAfter > 0 && (
-                        <span className="text-sm text-gray-400">({formatDuration(block.pauseAfter)} pause)</span>
+                        <span className="text-sm text-gray-400 ml-auto">{formatDuration(block.pauseAfter)}</span>
                       )}
                     </div>
                   </div>
