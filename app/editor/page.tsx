@@ -71,7 +71,7 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
           >
             <GripVertical className="w-4 h-4 text-gray-400" />
           </div>
-          <span className="text-sm font-medium">Block</span>
+          <span className="text-sm font-medium">Say this...</span>
         </div>
         <Button onClick={() => deleteBlock(block.id)} variant="ghost" size="sm">
           <Trash2 className="w-4 h-4" />
@@ -98,7 +98,7 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
             className="w-24"
           />
           <span className="text-sm text-gray-600">
-            seconds ({formatDuration(block.pauseAfter)})
+            s ({formatDuration(block.pauseAfter)})
           </span>
         </div>
       </div>
@@ -281,7 +281,7 @@ export default function EditorPage() {
                 <div className="flex gap-2">
                   <Button onClick={addBlock} size="sm">
                     <Plus className="w-4 h-4 mr-2" />
-                    Add block
+                    Add
                   </Button>
                 </div>
               </CardContent>
