@@ -48,23 +48,17 @@ export default function PlayerPage() {
   const isPlayingRef = useRef(false)
   const isResumingRef = useRef(false)
   const blockRefs = useRef<(HTMLDivElement | null)[]>([])
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
 
   // Keep refs in sync
   useEffect(() => { isPlayingRef.current = playState === "playing" }, [playState])
 
   // Auto-scroll to current block when index changes
   useEffect(() => {
-    if (currentBlockIndex >= 0 && blockRefs.current[currentBlockIndex] && scrollContainerRef.current) {
-      const currentBlockElement = blockRefs.current[currentBlockIndex]
-      if (currentBlockElement) {
-        currentBlockElement.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-          inline: 'nearest'
-        })
-      }
-    }
+    blockRefs.current[currentBlockIndex]?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+      inline: 'nearest'
+    })
   }, [currentBlockIndex])
 
   // Helper functions
@@ -363,7 +357,7 @@ export default function PlayerPage() {
             <CardContent className="space-y-6">
               <div className="text-center">
                 <div className="text-6xl font-light text-gray-600 mb-2">
-                  {blockPhase === "paused" && pauseTimeRemaining > 0 ? formatDuration(pauseTimeRemaining) : ""}
+                  {pauseTimeRemaining > 0 ? formatDuration(pauseTimeRemaining) : ""}
                 </div>
                 <div className="text-lg text-gray-700 min-h-[2rem]">
                   {playState === "finished" ? (
@@ -426,8 +420,7 @@ export default function PlayerPage() {
               <CardTitle>Overview</CardTitle>
             </CardHeader>
             <CardContent className="flex-1 overflow-hidden pb-6">
-              <div 
-                ref={scrollContainerRef}
+              <div
                 className="h-full overflow-y-auto space-y-3 pr-2 pb-4"
               >
                 {meditation.blocks.map((block, index) => (
