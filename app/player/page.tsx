@@ -42,7 +42,6 @@ export default function PlayerPage() {
   // Per-second speech tracking to show progress within speech segments
   const [speechElapsed, setSpeechElapsed] = useState(0)
   const [blockPhase, setBlockPhase] = useState<"speaking" | "paused">("speaking")
-  const [speechDone, setSpeechDone] = useState(false)
   
   const pauseTimerRef = useRef<NodeJS.Timeout | null>(null)
   const speechTimerRef = useRef<NodeJS.Timeout | null>(null)
@@ -88,7 +87,6 @@ export default function PlayerPage() {
     setPauseTimeRemaining(0)
     setSpeechElapsed(0)
     setBlockPhase("speaking")
-    setSpeechDone(false)
     setAudioError(null)
     cleanupTimers()
     cleanupAudio()
@@ -155,7 +153,6 @@ export default function PlayerPage() {
 
   const processBlock = useCallback(async (block: MeditationBlock) => {
     setBlockPhase("speaking")
-    setSpeechDone(false)
     setSpeechElapsed(0)
 
     if (block.content.trim()) {
@@ -176,8 +173,6 @@ export default function PlayerPage() {
         clearInterval(speechTimerRef.current)
         speechTimerRef.current = null
       }
-      setSpeechDone(true)
-
       if (!result.success) {
         console.error("Audio playback failed:", result.error)
         setAudioError(result.error || "Audio playback failed")
@@ -192,7 +187,6 @@ export default function PlayerPage() {
       }
     } else {
       // Empty content — skip straight to pause or advance
-      setSpeechDone(true)
       if (block.pauseAfter > 0) {
         startPausePhase(block.pauseAfter)
       } else if (isPlayingRef.current) {
@@ -212,10 +206,9 @@ export default function PlayerPage() {
     }
   }, [currentBlockIndex, meditation, isPlayingRef, processBlock])
 
-  // Cleanup timers when component unmounts or meditation stops
-  useEffect(() => {
-    if (!isPlayingRef.current) cleanupTimers()
-  }, [isPlayingRef, cleanupTimers])
+  // Cleanup on unmount
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => { cleanupTimers(); cleanupAudio() }, [])
 
   const startMeditation = () => {
     if (!meditation || meditation.blocks.length === 0) return
@@ -226,7 +219,6 @@ export default function PlayerPage() {
     setCurrentBlockIndex(0)
     setSpeechElapsed(0)
     setBlockPhase("speaking")
-    setSpeechDone(false)
 
     processBlock(meditation.blocks[0])
   }
@@ -238,7 +230,6 @@ export default function PlayerPage() {
   }
 
   const resumeMeditation = () => {
-    isResumingRef.current = true
     setPlayState("playing")
     setAudioError(null)
 
@@ -246,31 +237,10 @@ export default function PlayerPage() {
     if (currentBlock) {
       if (blockPhase === "paused" && pauseTimeRemaining > 0) {
         // Resume pause countdown from remaining time
-        const runCountdown = (timeLeft: number) => {
-          if (timeLeft <= 0) {
-            setPauseTimeRemaining(0)
-            setTimeout(() => {
-              isResumingRef.current = false
-              advanceToNextBlock()
-            }, 100)
-            return
-          }
-
-          pauseTimerRef.current = setTimeout(() => {
-            if (isPlayingRef.current) {
-              setPauseTimeRemaining(timeLeft - 1)
-              runCountdown(timeLeft - 1)
-            }
-          }, 1000)
-        }
-
-        runCountdown(pauseTimeRemaining)
+        startPausePhase(pauseTimeRemaining)
       } else {
         // Re-speak the block from scratch
-        setSpeechElapsed(0)
-        setSpeechDone(false)
         processBlock(currentBlock)
-        isResumingRef.current = false
       }
     }
   }
@@ -290,7 +260,6 @@ export default function PlayerPage() {
     cleanupAudio()
     setPauseTimeRemaining(0)
     setSpeechElapsed(0)
-    setSpeechDone(false)
     setBlockPhase("speaking")
     setAudioError(null)
 
@@ -313,10 +282,9 @@ export default function PlayerPage() {
     if (idx < meditation.blocks.length) {
       const current = meditation.blocks[idx]
       const speakingEstimate = current.content.length / 10
-      if (blockPhase === "speaking" && !speechDone) {
+      if (blockPhase === "speaking") {
         inProgress = Math.min(speechElapsed, speakingEstimate)
       } else {
-        // Speech done — count full speaking estimate + pause progress
         const pauseElapsed = current.pauseAfter - pauseTimeRemaining
         inProgress = speakingEstimate + Math.max(0, pauseElapsed)
       }
