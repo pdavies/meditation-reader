@@ -48,17 +48,19 @@ export default function PlayerPage() {
   const isPlayingRef = useRef(false)
   const isResumingRef = useRef(false)
   const blockRefs = useRef<(HTMLDivElement | null)[]>([])
+  const overviewScrollRef = useRef<HTMLDivElement | null>(null)
 
   // Keep refs in sync
   useEffect(() => { isPlayingRef.current = playState === "playing" }, [playState])
 
-  // Auto-scroll to current block when index changes
+  // Auto-scroll to current block within the overview container (not the page)
   useEffect(() => {
-    blockRefs.current[currentBlockIndex]?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-      inline: 'nearest'
-    })
+    const el = blockRefs.current[currentBlockIndex]
+    const container = overviewScrollRef.current
+    if (!el || !container) return
+
+    const elTop = el.offsetTop - container.offsetTop
+    container.scrollTo({ top: elTop, behavior: 'smooth' })
   }, [currentBlockIndex])
 
   // Helper functions
@@ -421,6 +423,7 @@ export default function PlayerPage() {
             </CardHeader>
             <CardContent className="flex-1 overflow-hidden pb-6">
               <div
+                ref={overviewScrollRef}
                 className="h-full overflow-y-auto space-y-3 pr-2 pb-4"
               >
                 {meditation.blocks.map((block, index) => (
