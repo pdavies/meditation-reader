@@ -5,17 +5,124 @@ import type React from "react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload, Brain } from "lucide-react"
+import { Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload, GripVertical } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { Meditation } from "@/app/player/page"
 import { calculateTotalDuration, formatDuration } from "@/lib/meditation-utils"
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+} from '@dnd-kit/sortable';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+interface SortableCardProps {
+  meditation: Meditation;
+  formatDate: (dateString: string) => string;
+  onPlay: (id: string) => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+}
+
+function SortableCard({ meditation, formatDate, onPlay, onEdit, onDelete }: SortableCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: meditation.id });
+
+  const style = {
+    transform: CSS.Transform.toString(
+      transform ? { ...transform, scaleX: 1, scaleY: 1 } : transform
+    ),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <Card ref={setNodeRef} style={style} className={`hover:shadow-lg transition-shadow flex flex-col ${isDragging ? 'shadow-lg z-10' : ''}`}>
+      <CardHeader className="flex-none">
+        <div className="flex items-center gap-2">
+          <div
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing p-1 hover:bg-gray-100 rounded touch-none select-none"
+          >
+            <GripVertical className="w-4 h-4 text-gray-400" />
+          </div>
+          <CardTitle className="line-clamp-2">{meditation.title}</CardTitle>
+        </div>
+        <div className="min-h-[3rem] flex items-start">
+          <CardDescription className="line-clamp-3">
+            {meditation.description}
+          </CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col justify-between">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-sm text-gray-600">
+            <span>Created: {formatDate(meditation.createdAt)}</span>
+          </div>
+          <div className="flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-1">
+              <MessageSquare className="w-4 h-4 text-blue-600" />
+              <span>{meditation.blocks.length}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Clock className="w-4 h-4 text-green-600" />
+              <span>{formatDuration(calculateTotalDuration(meditation.blocks))}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-2 pt-4">
+          <Button onClick={() => onPlay(meditation.id)} className="flex-1" size="sm">
+            <Play className="w-4 h-4 mr-2" />
+            Play
+          </Button>
+          <Button onClick={() => onEdit(meditation.id)} variant="outline" size="sm">
+            <Edit className="w-4 h-4" />
+          </Button>
+          <Button onClick={() => onDelete(meditation.id)} variant="destructive" size="sm">
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function HomePage() {
   const router = useRouter()
   const [meditations, setMeditations] = useState<Meditation[]>([])
   const importInputRef = useRef<HTMLInputElement | null>(null)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        delay: 150,
+        tolerance: 5,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  )
 
   useEffect(() => {
     const saved = localStorage.getItem("meditations")
@@ -27,6 +134,19 @@ export default function HomePage() {
       const updated = meditations.filter((m) => m.id !== id)
       setMeditations(updated)
       localStorage.setItem("meditations", JSON.stringify(updated))
+    }
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setMeditations((items) => {
+        const oldIndex = items.findIndex((item) => item.id === active.id);
+        const newIndex = items.findIndex((item) => item.id === over.id);
+        const reordered = arrayMove(items, oldIndex, newIndex);
+        localStorage.setItem("meditations", JSON.stringify(reordered));
+        return reordered;
+      });
     }
   }
 
@@ -175,10 +295,6 @@ export default function HomePage() {
           <div className="text-center">
             {/* Introductory content from original home page */}
             <div className="mb-12">
-              <div className="flex items-center justify-center gap-3 mb-4">
-                <Brain className="w-8 h-8 text-indigo-600" />
-                <h1 className="text-4xl font-bold text-gray-900">MindScript</h1>
-              </div>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-8">
                 Create and play custom guided meditations with personalized scripts
               </p>
@@ -228,51 +344,29 @@ export default function HomePage() {
             </div>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {meditations.map((meditation) => (
-              <Card key={meditation.id} className="hover:shadow-lg transition-shadow flex flex-col">
-                <CardHeader className="flex-none">
-                  <CardTitle className="line-clamp-2">{meditation.title}</CardTitle>
-                  <div className="min-h-[3rem] flex items-start">
-                    <CardDescription className="line-clamp-3">
-                      {meditation.description}
-                    </CardDescription>
-                  </div>
-                </CardHeader>
-                <CardContent className="flex-1 flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between text-sm text-gray-600">
-                      <span>Created: {formatDate(meditation.createdAt)}</span>
-                    </div>
-
-                    <div className="flex items-center gap-4 text-sm">
-                      <div className="flex items-center gap-1">
-                        <MessageSquare className="w-4 h-4 text-blue-600" />
-                        <span>{meditation.blocks.length}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-4 h-4 text-green-600" />
-                        <span>{formatDuration(calculateTotalDuration(meditation.blocks))}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 pt-4">
-                    <Button onClick={() => router.push(`/player?id=${meditation.id}`)} className="flex-1" size="sm">
-                      <Play className="w-4 h-4 mr-2" />
-                      Play
-                    </Button>
-                    <Button onClick={() => router.push(`/editor?id=${meditation.id}`)} variant="outline" size="sm">
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button onClick={() => deleteMeditation(meditation.id)} variant="destructive" size="sm">
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={meditations.map(m => m.id)}
+              strategy={rectSortingStrategy}
+            >
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {meditations.map((meditation) => (
+                  <SortableCard
+                    key={meditation.id}
+                    meditation={meditation}
+                    formatDate={formatDate}
+                    onPlay={(id) => router.push(`/player?id=${id}`)}
+                    onEdit={(id) => router.push(`/editor?id=${id}`)}
+                    onDelete={deleteMeditation}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
         )}
       </div>
     </div>

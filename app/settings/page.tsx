@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Save, TestTube, Check, AlertCircle, Trash2, BarChart3, Sparkles } from "lucide-react"
+import { Save, TestTube, Check, AlertCircle, Trash2, BarChart3, Sparkles, ChevronDown, TriangleAlert } from "lucide-react"
 import { useEffect, useState } from "react"
 import { AppSettings, SettingsManager } from "@/lib/settings"
 import { AudioService } from "@/lib/audio-service"
@@ -17,6 +17,7 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null)
   const [isTesting, setIsTesting] = useState(false)
+  const [openaiExpanded, setOpenaiExpanded] = useState(false)
   const [cacheStats, setCacheStats] = useState<{
     totalSize: number
     entryCount: number
@@ -141,224 +142,14 @@ export default function SettingsPage() {
         />
 
         <div className="max-w-2xl mx-auto space-y-6">
-          {/* Current Audio Backend Status */}
           <Card>
             <CardHeader>
-              <CardTitle>Audio Backend Status</CardTitle>
+              <CardTitle>Audio Mode</CardTitle>
               <CardDescription>
-                Currently using: {getCurrentBackendInfo()}
+                {getCurrentBackendInfo()}
               </CardDescription>
             </CardHeader>
             <CardContent>
-            </CardContent>
-          </Card>
-
-          {/* Test Results */}
-          {testResult && (
-            <Card className={`border-2 ${testResult.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
-              <CardContent>
-                <div className="flex items-center gap-2">
-                  {testResult.success ? (
-                    <Check className="w-5 h-5 text-green-600" />
-                  ) : (
-                    <AlertCircle className="w-5 h-5 text-red-600" />
-                  )}
-                  <span className={`font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
-                    {testResult.message}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* OpenAI Configuration */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5" />
-                OpenAI Text-to-Speech
-              </CardTitle>
-              <CardDescription>
-                Provide your OpenAI API key for natural-sounding speech. When blank, browser speech synthesis will be used instead.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="apiKey">OpenAI API Key</Label>
-                <Input
-                  id="apiKey"
-                  placeholder="sk-..."
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  className="font-mono text-sm"
-                />
-                <p className="text-xs text-gray-500">
-                  Never give your API key to any service you do not completely trust, including this one.
-                  <br />
-                  Get your API key from{" "}
-                  <a 
-                    href="https://platform.openai.com/api-keys" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:underline"
-                  >
-                    platform.openai.com/api-keys
-                  </a>
-                </p>
-              </div>
-
-              <div className="flex gap-3">
-                <Button 
-                  onClick={handleTestOpenAI} 
-                  variant="outline" 
-                  disabled={isTesting || !apiKey.trim()}
-                >
-                  <TestTube className="w-4 h-4 mr-2" />
-                  {isTesting ? "Testing..." : "Test API Key"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="w-5 h-5" />
-                Audio Cache
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {cacheStats && (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="text-2xl font-bold text-blue-600">{cacheStats.entryCount}</div>
-                    <div className="text-sm text-gray-600">Cached Files</div>
-                  </div>
-                  
-                  <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="text-2xl font-bold text-green-600">{formatBytes(cacheStats.totalSize)}</div>
-                    <div className="text-sm text-gray-600">Used Space</div>
-                  </div>
-                  
-                  <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="text-2xl font-bold text-purple-600">{formatBytes(cacheStats.maxSize)}</div>
-                    <div className="text-sm text-gray-600">Max Space</div>
-                  </div>
-                  
-                  <div className="text-center p-3 bg-gray-50 rounded-lg">
-                    <div className="text-2xl font-bold text-orange-600">{cacheStats.utilizationPercent.toFixed(1)}%</div>
-                    <div className="text-sm text-gray-600">Utilization</div>
-                  </div>
-                </div>
-              )}
-              
-              <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-600">
-                  <p>Cache stores audio to reduce API costs and improve performance.</p>
-                </div>
-                
-                <Button 
-                  onClick={handleClearCache} 
-                  variant="outline" 
-                  size="sm"
-                  disabled={!cacheStats || cacheStats.entryCount === 0}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Clear Cache
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* OpenAI Voice Settings */}
-          <Card>
-            <CardHeader>
-              <CardTitle>OpenAI Voice Settings</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="openai-model">Model</Label>
-                    <select
-                      id="openai-model"
-                      value={settings.voice.openai.model}
-                      onChange={(e) => setSettings({
-                        ...settings,
-                        voice: {
-                          ...settings.voice,
-                          openai: {
-                            ...settings.voice.openai,
-                            model: e.target.value as 'tts-1' | 'gpt-4o-mini-tts'
-                          }
-                        }
-                      })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="gpt-4o-mini-tts">gpt-4o-mini-tts</option>
-                      <option value="tts-1">tts-1</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="openai-voice">Voice</Label>
-                    <select
-                      id="openai-voice"
-                      value={settings.voice.openai.voice}
-                      onChange={(e) => setSettings({
-                        ...settings,
-                        voice: {
-                          ...settings.voice,
-                          openai: {
-                            ...settings.voice.openai,
-                            voice: e.target.value as 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer'
-                          }
-                        }
-                      })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="alloy">Alloy</option>
-                      <option value="echo">Echo</option>
-                      <option value="fable">Fable</option>
-                      <option value="onyx">Onyx</option>
-                      <option value="nova">Nova</option>
-                      <option value="shimmer">Shimmer</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="openai-speed">
-                      Speed: {settings.voice.openai.speed}x
-                    </Label>
-                    <input
-                      id="openai-speed"
-                      type="range"
-                      min="0.5"
-                      max="2.0"
-                      step="0.05"
-                      value={settings.voice.openai.speed}
-                      onChange={(e) => setSettings({
-                        ...settings,
-                        voice: {
-                          ...settings.voice,
-                          openai: {
-                            ...settings.voice.openai,
-                            speed: parseFloat(e.target.value)
-                          }
-                        }
-                      })}
-                      className="w-full"
-                    />
-                    <div className="flex justify-between text-xs text-gray-500">
-                      <span>0.5x</span>
-                      <span>2.0x</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </CardContent>
           </Card>
 
@@ -427,6 +218,205 @@ export default function SettingsPage() {
                 </div>
               </div>
             </CardContent>
+          </Card>
+
+          {testResult && (
+            <Card className={`border-2 ${testResult.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  {testResult.success ? (
+                    <Check className="w-5 h-5 text-green-600" />
+                  ) : (
+                    <AlertCircle className="w-5 h-5 text-red-600" />
+                  )}
+                  <span className={`font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                    {testResult.message}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* OpenAI Configuration (collapsible) */}
+          <Card>
+            <button
+              type="button"
+              onClick={() => setOpenaiExpanded(!openaiExpanded)}
+              className="w-full text-left"
+            >
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5" />
+                  OpenAI Text-to-Speech
+                  <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${openaiExpanded ? 'rotate-180' : ''}`} />
+                </CardTitle>
+                <CardDescription>
+                  <div className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                    <TriangleAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                    <p className="text-sm text-amber-800">
+                      Use at your own risk. Requires an OpenAI API key and will incur charges on your OpenAI account. Never give your API key to any service you do not completely trust, including this one. Check OpenAI&apos;s terms to make sure you are allowed to use your key in this way.
+                    </p>
+                  </div>
+                </CardDescription>
+              </CardHeader>
+            </button>
+
+            {openaiExpanded && (
+              <CardContent className="space-y-8 pt-0">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="apiKey">OpenAI API Key</Label>
+                    <Input
+                      id="apiKey"
+                      placeholder="sk-..."
+                      type="password"
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      className="font-mono text-sm"
+                    />
+                    <span className="text-xs text-gray-500">Leave blank to switch back to browser speech synthesis</span>
+                  </div>
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={handleTestOpenAI}
+                      variant="outline"
+                      disabled={isTesting || !apiKey.trim()}
+                    >
+                      <TestTube className="w-4 h-4 mr-2" />
+                      {isTesting ? "Testing..." : "Test API Key"}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Voice Settings */}
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-sm">Voice Settings</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="openai-model">Model</Label>
+                        <select
+                          id="openai-model"
+                          value={settings.voice.openai.model}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            voice: {
+                              ...settings.voice,
+                              openai: {
+                                ...settings.voice.openai,
+                                model: e.target.value as 'tts-1' | 'gpt-4o-mini-tts'
+                              }
+                            }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="gpt-4o-mini-tts">gpt-4o-mini-tts</option>
+                          <option value="tts-1">tts-1</option>
+                        </select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="openai-voice">Voice</Label>
+                        <select
+                          id="openai-voice"
+                          value={settings.voice.openai.voice}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            voice: {
+                              ...settings.voice,
+                              openai: {
+                                ...settings.voice.openai,
+                                voice: e.target.value as 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer'
+                              }
+                            }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="alloy">Alloy</option>
+                          <option value="echo">Echo</option>
+                          <option value="fable">Fable</option>
+                          <option value="onyx">Onyx</option>
+                          <option value="nova">Nova</option>
+                          <option value="shimmer">Shimmer</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="openai-speed">
+                          Speed: {settings.voice.openai.speed}x
+                        </Label>
+                        <input
+                          id="openai-speed"
+                          type="range"
+                          min="0.5"
+                          max="2.0"
+                          step="0.05"
+                          value={settings.voice.openai.speed}
+                          onChange={(e) => setSettings({
+                            ...settings,
+                            voice: {
+                              ...settings.voice,
+                              openai: {
+                                ...settings.voice.openai,
+                                speed: parseFloat(e.target.value)
+                              }
+                            }
+                          })}
+                          className="w-full"
+                        />
+                        <div className="flex justify-between text-xs text-gray-500">
+                          <span>0.5x</span>
+                          <span>2.0x</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Audio Cache */}
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-sm flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4" />
+                    Audio Cache
+                  </h3>
+                  {cacheStats && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="text-center p-3 bg-gray-50 rounded-lg">
+                        <div className="text-2xl font-bold text-blue-600">{cacheStats.entryCount}</div>
+                        <div className="text-sm text-gray-600">Cached Files</div>
+                      </div>
+
+                      <div className="text-center p-3 bg-gray-50 rounded-lg">
+                        <div className="text-2xl font-bold text-green-600">{formatBytes(cacheStats.totalSize)}</div>
+                        <div className="text-sm text-gray-600">Used Space</div>
+                      </div>
+
+                      <div className="text-center p-3 bg-gray-50 rounded-lg">
+                        <div className="text-2xl font-bold text-purple-600">{formatBytes(cacheStats.maxSize)}</div>
+                        <div className="text-sm text-gray-600">Max Space</div>
+                      </div>
+
+                      <div className="text-center p-3 bg-gray-50 rounded-lg">
+                        <div className="text-2xl font-bold text-orange-600">{cacheStats.utilizationPercent.toFixed(1)}%</div>
+                        <div className="text-sm text-gray-600">Utilization</div>
+                      </div>
+                    </div>
+                  )}
+
+                  <Button
+                    onClick={handleClearCache}
+                    variant="outline"
+                    size="sm"
+                    disabled={!cacheStats || cacheStats.entryCount === 0}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Clear Cache
+                  </Button>
+                </div>
+              </CardContent>
+            )}
           </Card>
           <Button 
             onClick={handleSave} 
