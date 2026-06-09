@@ -5,7 +5,7 @@ import type React from "react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload, GripVertical } from "lucide-react"
+import { Clock, MessageSquare, Play, Plus, Trash2, Edit, Download, Upload, GripVertical, HelpCircle, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -107,9 +107,56 @@ function SortableCard({ meditation, formatDate, onPlay, onEdit, onDelete }: Sort
   );
 }
 
+function HelpContent() {
+  return (
+    <div className="space-y-8 max-w-3xl mx-auto">
+      <section>
+        <h2 className="text-2xl font-semibold text-gray-900 mb-3 text-center">How it works</h2>
+        <p className="text-gray-600 text-center mb-4">This is an app for writing your own guided meditations, or any other timed scripts with pauses, and playing them back aloud.</p>
+        <div className="grid md:grid-cols-3 gap-8">
+          <div className="text-center">
+            <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span className="text-indigo-600 font-bold">1</span>
+            </div>
+            <h3 className="font-semibold mb-2">Write your script</h3>
+            <p className="text-gray-600 text-sm">Add text snippets and time delays</p>
+          </div>
+          <div className="text-center">
+            <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span className="text-indigo-600 font-bold">2</span>
+            </div>
+            <h3 className="font-semibold mb-2">Save &amp; organise</h3>
+            <p className="text-gray-600 text-sm">Store scripts in your private library</p>
+          </div>
+          <div className="text-center">
+            <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span className="text-indigo-600 font-bold">3</span>
+            </div>
+            <h3 className="font-semibold mb-2">Play &amp; listen</h3>
+            <p className="text-gray-600 text-sm">Listen to your scripts with text-to-speech playback</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-2xl font-semibold text-gray-900 mb-3 text-center">Warnings</h2>
+        <p className="text-gray-600 mb-4">I hope you get some value out of this app, but it is the bare minimum I wanted for what I needed, and it&apos;s buggy with rough edges. Be aware:</p>
+        <ul className="space-y-2 text-gray-600 text-sm list-disc list-outside ml-5 text-left">
+          <li>If your device prompts you to install this as an app, doing so will enable it to work offline so you can use it in airplane mode and avoid distractions</li>
+          <li>I never see or store any of your data. That&apos;s great for your privacy but it means you lose everything if you lose your device or clear your browsing data. Use the export and import buttons at the top of the library page to back up and restore your scripts to/from a file that you can store however you like</li>
+          <li>Playback only works reliably if your screen stays switched on with the app open</li>
+          <li>The voice synthesis works well on Android but may be robotic on other platforms</li>
+          <li>You can, at your own risk and cost, plug in an OpenAI API key if you know what that is. Otherwise, just ignore this bullet. You&apos;ll get more natural speech but it&apos;s minimally tested and the cache is small so you can run up charges easily</li>
+        </ul>
+      </section>
+    </div>
+  )
+}
+
 export default function HomePage() {
   const router = useRouter()
   const [meditations, setMeditations] = useState<Meditation[]>([])
+  const [showHelp, setShowHelp] = useState(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
 
   const sensors = useSensors(
@@ -253,13 +300,22 @@ export default function HomePage() {
 
   const headerActions = [
     ...(meditations.length > 0
-      ? [{
-          type: "button" as const,
-          onClick: exportMeditations,
-          label: "Export",
-          icon: <Download className="w-4 h-4 sm:mr-2" />,
-          variant: "outline" as const,
-        }]
+      ? [
+          {
+            type: "button" as const,
+            onClick: () => setShowHelp(true),
+            label: "Help",
+            icon: <HelpCircle className="w-4 h-4 sm:mr-2" />,
+            variant: "outline" as const,
+          },
+          {
+            type: "button" as const,
+            onClick: exportMeditations,
+            label: "Export",
+            icon: <Download className="w-4 h-4 sm:mr-2" />,
+            variant: "outline" as const,
+          },
+        ]
       : []),
     {
       type: "button" as const,
@@ -291,17 +347,36 @@ export default function HomePage() {
           className="hidden"
         />
 
+        {showHelp && (
+          <div
+            className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+            onClick={() => setShowHelp(false)}
+          >
+            <div
+              className="bg-white rounded-lg p-8 max-w-2xl w-full relative"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setShowHelp(false)}
+                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <HelpContent />
+            </div>
+          </div>
+        )}
+
         {meditations.length === 0 ? (
           <div className="text-center">
-            {/* Introductory content from original home page */}
-            <div className="mb-12">
-              <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-8">
-                Create and play custom guided meditations with personalized scripts
-              </p>
-            </div>
+            <Card className="mb-8 text-left">
+              <CardContent className="pt-8 pb-8">
+                <HelpContent />
+              </CardContent>
+            </Card>
 
-            {/* Empty state card */}
-            <Card className="max-w-md mx-auto mb-12">
+            <Card className="max-w-md mx-auto">
               <CardContent className="text-center py-12">
                 <MessageSquare className="w-16 h-16 mx-auto mb-4 text-gray-400" />
                 <h3 className="text-lg font-semibold mb-2">No scripts yet</h3>
@@ -314,34 +389,6 @@ export default function HomePage() {
                 </Link>
               </CardContent>
             </Card>
-
-            {/* How it works section */}
-            <div className="text-center">
-              <h2 className="text-2xl font-semibold text-gray-900 mb-6">How it works</h2>
-              <div className="grid md:grid-cols-3 gap-8 max-w-3xl mx-auto">
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <span className="text-indigo-600 font-bold">1</span>
-                  </div>
-                  <h3 className="font-semibold mb-2">Write Your Script</h3>
-                  <p className="text-gray-600 text-sm">Add guidance text and timed pauses</p>
-                </div>
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <span className="text-indigo-600 font-bold">2</span>
-                  </div>
-                  <h3 className="font-semibold mb-2">Save & Organize</h3>
-                  <p className="text-gray-600 text-sm">Store your scripts in your personal library</p>
-                </div>
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <span className="text-indigo-600 font-bold">3</span>
-                  </div>
-                  <h3 className="font-semibold mb-2">Play & Practice</h3>
-                  <p className="text-gray-600 text-sm">Listen to your custom scripts with text-to-speech playback</p>
-                </div>
-              </div>
-            </div>
           </div>
         ) : (
           <DndContext

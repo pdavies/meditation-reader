@@ -288,7 +288,6 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                {/* Voice Settings */}
                 <div className="space-y-4">
                   <h3 className="font-semibold text-sm">Voice Settings</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
