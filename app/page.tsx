@@ -349,11 +349,11 @@ export default function HomePage() {
 
         {showHelp && (
           <div
-            className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/50 z-50 overflow-y-auto"
             onClick={() => setShowHelp(false)}
           >
             <div
-              className="bg-white rounded-lg p-8 max-w-2xl w-full relative"
+              className="bg-white rounded-lg p-8 max-w-2xl w-full relative mx-auto my-8"
               onClick={(e) => e.stopPropagation()}
             >
               <button
