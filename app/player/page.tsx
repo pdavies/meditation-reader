@@ -49,9 +49,58 @@ export default function PlayerPage() {
   const isResumingRef = useRef(false)
   const blockRefs = useRef<(HTMLDivElement | null)[]>([])
   const overviewScrollRef = useRef<HTMLDivElement | null>(null)
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null)
 
   // Keep refs in sync
   useEffect(() => { isPlayingRef.current = playState === "playing" }, [playState])
+
+  // Keep the screen awake while a meditation is active so speech/audio isn't
+  // interrupted by the device sleeping. The OS releases the lock automatically
+  // when the tab is backgrounded, so we re-acquire it on visibilitychange.
+  useEffect(() => {
+    if (!("wakeLock" in navigator)) return
+
+    const isActive = playState === "playing" || playState === "paused"
+
+    const acquire = async () => {
+      if (!isActive || wakeLockRef.current || document.visibilityState !== "visible") return
+      try {
+        wakeLockRef.current = await navigator.wakeLock.request("screen")
+        wakeLockRef.current.addEventListener("release", () => {
+          wakeLockRef.current = null
+        })
+      } catch {
+        // Wake lock can be rejected (e.g. low battery); playback still continues.
+      }
+    }
+
+    const release = () => {
+      wakeLockRef.current?.release().catch(() => {})
+      wakeLockRef.current = null
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") acquire()
+    }
+
+    if (isActive) {
+      acquire()
+      document.addEventListener("visibilitychange", handleVisibilityChange)
+    } else {
+      release()
+    }
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
+      if (!isActive) release()
+    }
+  }, [playState])
+
+  // Release the wake lock on unmount
+  useEffect(() => () => {
+    wakeLockRef.current?.release().catch(() => {})
+    wakeLockRef.current = null
+  }, [])
 
   // Auto-scroll to current block within the overview container (not the page)
   useEffect(() => {
