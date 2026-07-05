@@ -60,7 +60,7 @@ export default function PlayerPage() {
   useEffect(() => {
     if (!("wakeLock" in navigator)) return
 
-    const isActive = playState === "playing" || playState === "paused"
+    const isActive = playState === "playing" // || playState === "paused"
 
     const acquire = async () => {
       if (!isActive || wakeLockRef.current || document.visibilityState !== "visible") return
