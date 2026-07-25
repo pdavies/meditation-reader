@@ -42,17 +42,13 @@ export default function PlayerPage() {
   // Per-second speech tracking to show progress within speech segments
   const [speechElapsed, setSpeechElapsed] = useState(0)
   const [blockPhase, setBlockPhase] = useState<"speaking" | "paused">("speaking")
-  
-  const pauseTimerRef = useRef<NodeJS.Timeout | null>(null)
-  const speechTimerRef = useRef<NodeJS.Timeout | null>(null)
-  const isPlayingRef = useRef(false)
-  const isResumingRef = useRef(false)
+  // Bumped when the user explicitly (re)starts a block, so the speaking effect
+  // re-runs even if the index and phase happen to be unchanged.
+  const [restartCount, setRestartCount] = useState(0)
+
   const blockRefs = useRef<(HTMLDivElement | null)[]>([])
   const overviewScrollRef = useRef<HTMLDivElement | null>(null)
   const wakeLockRef = useRef<WakeLockSentinel | null>(null)
-
-  // Keep refs in sync
-  useEffect(() => { isPlayingRef.current = playState === "playing" }, [playState])
 
   // Keep the screen awake while a meditation is active so speech/audio isn't
   // interrupted by the device sleeping. The OS releases the lock automatically
@@ -112,31 +108,6 @@ export default function PlayerPage() {
     container.scrollTo({ top: elTop, behavior: 'smooth' })
   }, [currentBlockIndex])
 
-  // Helper functions
-  const cleanupTimers = useCallback(() => {
-    if (pauseTimerRef.current) {
-      clearTimeout(pauseTimerRef.current)
-      pauseTimerRef.current = null
-    }
-    if (speechTimerRef.current) {
-      clearInterval(speechTimerRef.current)
-      speechTimerRef.current = null
-    }
-  }, [])
-
-  const cleanupAudio = useCallback(() => audioService.stop(), [audioService])
-
-  const resetMeditationState = useCallback(() => {
-    setPlayState("idle")
-    setCurrentBlockIndex(0)
-    setPauseTimeRemaining(0)
-    setSpeechElapsed(0)
-    setBlockPhase("speaking")
-    setAudioError(null)
-    cleanupTimers()
-    cleanupAudio()
-  }, [cleanupTimers, cleanupAudio])
-
   const blockDurations = meditation?.blocks.map((b) => calculateTotalDuration([b])) || []
   const totalEstimatedDuration = meditation ? calculateTotalDuration(meditation.blocks) : 0
 
@@ -155,169 +126,109 @@ export default function PlayerPage() {
     }
   }, [router, audioService, scriptId])
 
-  const advanceToNextBlock = useCallback(() => {
+  // The only forward move through the script. Always resets the phase, so the
+  // speaking effect owns the new block from its start.
+  const goToNextBlock = useCallback(() => {
     if (!meditation) return
 
-    setCurrentBlockIndex((prevIndex) => {
-      const nextIndex = prevIndex + 1
-  
-      if (nextIndex >= meditation.blocks.length) {
-        // Meditation finished
-        setPlayState("finished")
-        setPauseTimeRemaining(0)
-        setAudioError(null)
-        cleanupAudio()
-        return meditation.blocks.length
-      }
-
-      return nextIndex
-    })
-  }, [meditation, cleanupAudio])
-
-  const startPausePhase = useCallback((duration: number) => {
-    setBlockPhase("paused")
-    setPauseTimeRemaining(duration)
-
-    const runCountdown = (timeLeft: number) => {
-      if (timeLeft <= 0) {
-        setPauseTimeRemaining(0)
-        setTimeout(() => advanceToNextBlock(), 100)
-        return
-      }
-
-      pauseTimerRef.current = setTimeout(() => {
-        if (isPlayingRef.current) {
-          setPauseTimeRemaining(timeLeft - 1)
-          runCountdown(timeLeft - 1)
-        }
-      }, 1000)
-    }
-
-    runCountdown(duration)
-  }, [advanceToNextBlock])
-
-  const processBlock = useCallback(async (block: MeditationBlock) => {
-    setBlockPhase("speaking")
-    setSpeechElapsed(0)
-
-    if (block.content.trim()) {
-      cleanupAudio()
-      setAudioError(null)
-      // Start per-second tracking for speech
-      if (speechTimerRef.current) {
-        clearInterval(speechTimerRef.current)
-        speechTimerRef.current = null
-      }
-      speechTimerRef.current = setInterval(() => {
-        if (isPlayingRef.current) setSpeechElapsed((prev) => prev + 1)
-      }, 1000)
-
-      const result = await audioService.speak(block.content)
-
-      if (speechTimerRef.current) {
-        clearInterval(speechTimerRef.current)
-        speechTimerRef.current = null
-      }
-      if (!result.success) {
-        console.error("Audio playback failed:", result.error)
-        setAudioError(result.error || "Audio playback failed")
-      }
-
-      if (isPlayingRef.current) {
-        if (block.pauseAfter > 0) {
-          startPausePhase(block.pauseAfter)
-        } else {
-          setTimeout(() => advanceToNextBlock(), 100)
-        }
-      }
+    const nextIndex = currentBlockIndex + 1
+    if (nextIndex >= meditation.blocks.length) {
+      setCurrentBlockIndex(meditation.blocks.length)
+      setPlayState("finished")
     } else {
-      // Empty content — skip straight to pause or advance
-      if (block.pauseAfter > 0) {
-        startPausePhase(block.pauseAfter)
-      } else if (isPlayingRef.current) {
-        setTimeout(advanceToNextBlock, 100)
-      }
+      setCurrentBlockIndex(nextIndex)
+      setBlockPhase("speaking")
     }
-  }, [audioService, cleanupAudio, advanceToNextBlock, startPausePhase])
+  }, [meditation, currentBlockIndex])
 
-  // Process blocks when index changes
+  // Speaking phase. This effect owns the utterance for exactly one block, and
+  // React runs its cleanup before any re-run — so speech that has been
+  // superseded (skip, jump, pause, stop) resolves into a cancelled closure and
+  // can no longer start a pause for a block we have already left.
   useEffect(() => {
-    if (!meditation || !isPlayingRef.current || currentBlockIndex >= meditation.blocks.length) return
-    if (isResumingRef.current) return // Skip processing when resuming - let resumeMeditation handle it
-    
-    const currentBlock = meditation.blocks[currentBlockIndex]
-    if (currentBlock && currentBlockIndex > 0) { // Skip first block as it's handled in startMeditation
-      processBlock(currentBlock)
-    }
-  }, [currentBlockIndex, meditation, isPlayingRef, processBlock])
+    const block = meditation?.blocks[currentBlockIndex]
+    if (playState !== "playing" || blockPhase !== "speaking" || !block) return
 
-  // Cleanup on unmount
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => () => { cleanupTimers(); cleanupAudio() }, [])
+    let cancelled = false
+    setPauseTimeRemaining(0)
+    setSpeechElapsed(0)
+    const ticker = setInterval(() => setSpeechElapsed((elapsed) => elapsed + 1), 1000)
+
+    const speakBlock = async () => {
+      if (block.content.trim()) {
+        const result = await audioService.speak(block.content)
+        if (cancelled) return
+        if (!result.success) {
+          console.error("Audio playback failed:", result.error)
+          setAudioError(result.error || "Audio playback failed")
+        }
+      }
+      setBlockPhase("paused")
+      setPauseTimeRemaining(block.pauseAfter)
+    }
+    speakBlock()
+
+    return () => {
+      cancelled = true
+      clearInterval(ticker)
+      audioService.stop()
+    }
+  }, [playState, blockPhase, currentBlockIndex, restartCount, meditation, audioService])
+
+  // Pause phase. The remaining time *is* the state, so each render arms a single
+  // one-second timeout — there is no self-rescheduling chain that could double up
+  // or outlive a skip. Pausing stops arming it; resuming picks up what is left.
+  useEffect(() => {
+    if (playState !== "playing" || blockPhase !== "paused") return
+
+    if (pauseTimeRemaining <= 0) {
+      goToNextBlock()
+      return
+    }
+
+    const tick = setTimeout(() => setPauseTimeRemaining((remaining) => remaining - 1), 1000)
+    return () => clearTimeout(tick)
+  }, [playState, blockPhase, pauseTimeRemaining, goToNextBlock])
+
+  // Controls only move state — the effects above react to it.
+  const playFromBlock = (index: number) => {
+    setAudioError(null)
+    setCurrentBlockIndex(index)
+    setBlockPhase("speaking")
+    setPlayState("playing")
+    setRestartCount((count) => count + 1)
+  }
 
   const startMeditation = () => {
     if (!meditation || meditation.blocks.length === 0) return
-
-    setPlayState("playing")
-    setAudioError(null)
-    setPauseTimeRemaining(0)
-    setCurrentBlockIndex(0)
-    setSpeechElapsed(0)
-    setBlockPhase("speaking")
-
-    processBlock(meditation.blocks[0])
+    playFromBlock(0)
   }
 
-  const pauseMeditation = () => {
-    setPlayState("paused")
-    cleanupAudio()
-    cleanupTimers()
+  const jumpToBlock = (index: number) => {
+    if (!meditation || index < 0 || index >= meditation.blocks.length) return
+    playFromBlock(index)
   }
+
+  const pauseMeditation = () => setPlayState("paused")
 
   const resumeMeditation = () => {
-    setPlayState("playing")
     setAudioError(null)
-
-    const currentBlock = meditation?.blocks[currentBlockIndex]
-    if (currentBlock) {
-      if (blockPhase === "paused" && pauseTimeRemaining > 0) {
-        // Resume pause countdown from remaining time
-        startPausePhase(pauseTimeRemaining)
-      } else {
-        // Re-speak the block from scratch
-        processBlock(currentBlock)
-      }
-    }
+    setPlayState("playing")
   }
 
   const skipToNext = () => {
-    cleanupAudio()
-    cleanupTimers()
-    setPauseTimeRemaining(0)
     setAudioError(null)
-    advanceToNextBlock()
+    goToNextBlock()
   }
 
-  const jumpToBlock = useCallback((index: number) => {
-    if (!meditation || index < 0 || index >= meditation.blocks.length) return
-
-    cleanupTimers()
-    cleanupAudio()
+  const stopMeditation = () => {
+    setPlayState("idle")
+    setCurrentBlockIndex(0)
+    setBlockPhase("speaking")
     setPauseTimeRemaining(0)
     setSpeechElapsed(0)
-    setBlockPhase("speaking")
     setAudioError(null)
-
-    // Prevent the block-processing effect from double-firing on index change
-    isResumingRef.current = true
-    isPlayingRef.current = true
-    setPlayState("playing")
-    setCurrentBlockIndex(index)
-
-    processBlock(meditation.blocks[index])
-    // Reset after the effect has had a chance to run
-    setTimeout(() => { isResumingRef.current = false }, 0)
-  }, [meditation, cleanupTimers, cleanupAudio, processBlock])
+  }
 
   const getProgress = () => {
     if (!meditation || meditation.blocks.length === 0 || totalEstimatedDuration === 0) return 0
@@ -457,7 +368,7 @@ export default function PlayerPage() {
                 )}
 
                 {(playState === "playing" || playState === "paused") && (
-                  <Button onClick={resetMeditationState} variant="destructive" size="lg">
+                  <Button onClick={stopMeditation} variant="destructive" size="lg">
                     <Square className="w-5 h-5 mr-2" />
                     Stop
                   </Button>
