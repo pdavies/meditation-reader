@@ -17,6 +17,13 @@ export interface MediaSessionOptions {
   onStop: () => void
   onNext: () => void
   onPrevious: () => void
+  /**
+   * Progress within a segment of known duration, shown as the scrubber/elapsed
+   * time in the OS media controls. Pass this only when the duration is actually
+   * known (e.g. a pause block); pass null during speech, whose length we can't
+   * predict, and the scrubber is cleared.
+   */
+  position?: { duration: number; position: number } | null
 }
 
 /**
@@ -79,7 +86,7 @@ export function useMediaSession(options: MediaSessionOptions) {
 
   const silentAudioRef = useRef<HTMLAudioElement | null>(null)
 
-  const { active, playbackState, title, artist } = options
+  const { active, playbackState, title, artist, position } = options
 
   // Register action handlers once. They dispatch through the ref so they always
   // call the current callbacks.
@@ -175,4 +182,31 @@ export function useMediaSession(options: MediaSessionOptions) {
       navigator.mediaSession.metadata = null
     }
   }, [active, title, artist])
+
+  // Reflect progress through a known-duration segment (the pause block) on the
+  // OS scrubber. Depend on the primitive fields, not the object identity, so a
+  // fresh { duration, position } each render doesn't re-run this needlessly.
+  const duration = position?.duration
+  const positionSecs = position?.position
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return
+    if (typeof navigator.mediaSession.setPositionState !== "function") return
+
+    try {
+      if (active && duration != null && positionSecs != null && duration > 0) {
+        navigator.mediaSession.setPositionState({
+          duration,
+          position: Math.min(Math.max(positionSecs, 0), duration),
+          // Position freezes when playbackState is "paused"; keeping the rate at
+          // 1 while playing lets the OS interpolate smoothly between our updates.
+          playbackRate: playbackState === "playing" ? 1 : 0,
+        })
+      } else {
+        // Unknown duration (speech) or inactive: clear the scrubber.
+        navigator.mediaSession.setPositionState()
+      }
+    } catch {
+      // setPositionState throws on invalid values; ignore rather than break.
+    }
+  }, [active, playbackState, duration, positionSecs])
 }

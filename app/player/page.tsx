@@ -267,6 +267,16 @@ export default function PlayerPage() {
     onStop: stopMeditation,
     onNext: skipToNext,
     onPrevious: skipToPrevious,
+    // We can only report accurate progress during the pause block, whose length
+    // is known; speech duration is unpredictable, so we leave it null there and
+    // the OS scrubber simply clears until the pause begins.
+    position:
+      blockPhase === "paused" && meditation?.blocks[currentBlockIndex]?.pauseAfter
+        ? {
+            duration: meditation.blocks[currentBlockIndex].pauseAfter,
+            position: meditation.blocks[currentBlockIndex].pauseAfter - pauseTimeRemaining,
+          }
+        : null,
   })
 
   const getProgress = () => {
