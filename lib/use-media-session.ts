@@ -18,10 +18,10 @@ export interface MediaSessionOptions {
   onNext: () => void
   onPrevious: () => void
   /**
-   * Progress within a segment of known duration, shown as the scrubber/elapsed
-   * time in the OS media controls. Pass this only when the duration is actually
-   * known (e.g. a pause block); pass null during speech, whose length we can't
-   * predict, and the scrubber is cleared.
+   * Progress along a timeline, shown as the scrubber/elapsed time in the OS
+   * media controls. Both values are in seconds. Pass null to clear the scrubber.
+   * Callers may report an estimate (e.g. speech timed by character count); the
+   * scrubber freezes automatically whenever playbackState is "paused".
    */
   position?: { duration: number; position: number } | null
 }
@@ -197,9 +197,7 @@ export function useMediaSession(options: MediaSessionOptions) {
         navigator.mediaSession.setPositionState({
           duration,
           position: Math.min(Math.max(positionSecs, 0), duration),
-          // Position freezes when playbackState is "paused"; keeping the rate at
-          // 1 while playing lets the OS interpolate smoothly between our updates.
-          playbackRate: playbackState === "playing" ? 1 : 0,
+          playbackRate: 1,
         })
       } else {
         // Unknown duration (speech) or inactive: clear the scrubber.
@@ -208,5 +206,5 @@ export function useMediaSession(options: MediaSessionOptions) {
     } catch {
       // setPositionState throws on invalid values; ignore rather than break.
     }
-  }, [active, playbackState, duration, positionSecs])
+  }, [active, duration, positionSecs])
 }

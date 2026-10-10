@@ -29,6 +29,10 @@ export interface Meditation {
 
 type PlayState = "idle" | "playing" | "paused" | "finished"
 
+// Rough speech-duration estimate (~10 characters/second) used for progress
+// display. Speech synthesis has no known duration, so this is a best guess.
+const estimateSpeechSeconds = (content: string) => content.length / 10
+
 export default function PlayerPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -254,6 +258,24 @@ export default function PlayerPage() {
     }
   }
 
+  // "Chapter" progress for the OS scrubber
+  // A pause has an exact known length; speech is estimated by
+  // character count (matching the progress bar) and capped, so the position
+  // holds at the end of the estimate if the actual speech overruns it.
+  const chapterBlock = meditation?.blocks[currentBlockIndex]
+  const speechEstimate = chapterBlock ? estimateSpeechSeconds(chapterBlock.content) : 0
+  const chapterPosition = chapterBlock
+    ? blockPhase === "speaking"
+      ? {
+          duration: speechEstimate,
+          position: Math.min(speechElapsed, speechEstimate),
+        }
+      : {
+          duration: chapterBlock.pauseAfter,
+          position: chapterBlock.pauseAfter - pauseTimeRemaining,
+        }
+    : null
+
   // Route headphone / lock-screen / notification media controls to playback.
   // Handlers are plain closures recreated each render; the hook reads them
   // through a ref, so they always see current state.
@@ -267,16 +289,7 @@ export default function PlayerPage() {
     onStop: stopMeditation,
     onNext: skipToNext,
     onPrevious: skipToPrevious,
-    // We can only report accurate progress during the pause block, whose length
-    // is known; speech duration is unpredictable, so we leave it null there and
-    // the OS scrubber simply clears until the pause begins.
-    position:
-      blockPhase === "paused" && meditation?.blocks[currentBlockIndex]?.pauseAfter
-        ? {
-            duration: meditation.blocks[currentBlockIndex].pauseAfter,
-            position: meditation.blocks[currentBlockIndex].pauseAfter - pauseTimeRemaining,
-          }
-        : null,
+    position: chapterPosition,
   })
 
   const getProgress = () => {
@@ -286,7 +299,7 @@ export default function PlayerPage() {
     let inProgress = 0
     if (idx < meditation.blocks.length) {
       const current = meditation.blocks[idx]
-      const speakingEstimate = current.content.length / 10
+      const speakingEstimate = estimateSpeechSeconds(current.content)
       if (blockPhase === "speaking") {
         inProgress = Math.min(speechElapsed, speakingEstimate)
       } else {
