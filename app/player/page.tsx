@@ -10,6 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
 import { formatDuration, calculateTotalDuration } from "@/lib/meditation-utils"
+import { useMediaSession } from "@/lib/use-media-session"
 
 
 export type MeditationBlock = {
@@ -27,6 +28,10 @@ export interface Meditation {
 }
 
 type PlayState = "idle" | "playing" | "paused" | "finished"
+
+// Rough speech-duration estimate (~10 characters/second) used for progress
+// display. Speech synthesis has no known duration, so this is a best guess.
+const estimateSpeechSeconds = (content: string) => content.length / 10
 
 export default function PlayerPage() {
   const router = useRouter()
@@ -230,6 +235,63 @@ export default function PlayerPage() {
     setAudioError(null)
   }
 
+  // Combined play/resume entry point for hardware media controls: resume if
+  // paused, otherwise (re)start from the beginning — mirrors the on-screen
+  // Play / Resume buttons.
+  const handleMediaPlay = () => {
+    if (playState === "playing") return
+    if (playState === "paused") {
+      resumeMeditation()
+    } else {
+      startMeditation()
+    }
+  }
+
+  // "Previous track": restart the current block, or step back one if we're
+  // already near its start. playFromBlock bumps restartCount, so replaying the
+  // current block re-runs the speaking effect even though the index is unchanged.
+  const skipToPrevious = () => {
+    if (blockPhase === "speaking" && speechElapsed < 3 && currentBlockIndex > 0) {
+      jumpToBlock(currentBlockIndex - 1)
+    } else {
+      jumpToBlock(currentBlockIndex)
+    }
+  }
+
+  // "Chapter" progress for the OS scrubber
+  // A pause has an exact known length; speech is estimated by
+  // character count (matching the progress bar) and capped, so the position
+  // holds at the end of the estimate if the actual speech overruns it.
+  const chapterBlock = meditation?.blocks[currentBlockIndex]
+  const speechEstimate = chapterBlock ? estimateSpeechSeconds(chapterBlock.content) : 0
+  const chapterPosition = chapterBlock
+    ? blockPhase === "speaking"
+      ? {
+          duration: speechEstimate,
+          position: Math.min(speechElapsed, speechEstimate),
+        }
+      : {
+          duration: chapterBlock.pauseAfter,
+          position: chapterBlock.pauseAfter - pauseTimeRemaining,
+        }
+    : null
+
+  // Route headphone / lock-screen / notification media controls to playback.
+  // Handlers are plain closures recreated each render; the hook reads them
+  // through a ref, so they always see current state.
+  useMediaSession({
+    active: playState === "playing" || playState === "paused",
+    playbackState:
+      playState === "playing" ? "playing" : playState === "paused" ? "paused" : "none",
+    title: meditation?.title ?? "",
+    onPlay: handleMediaPlay,
+    onPause: pauseMeditation,
+    onStop: stopMeditation,
+    onNext: skipToNext,
+    onPrevious: skipToPrevious,
+    position: chapterPosition,
+  })
+
   const getProgress = () => {
     if (!meditation || meditation.blocks.length === 0 || totalEstimatedDuration === 0) return 0
     const idx = currentBlockIndex
@@ -237,7 +299,7 @@ export default function PlayerPage() {
     let inProgress = 0
     if (idx < meditation.blocks.length) {
       const current = meditation.blocks[idx]
-      const speakingEstimate = current.content.length / 10
+      const speakingEstimate = estimateSpeechSeconds(current.content)
       if (blockPhase === "speaking") {
         inProgress = Math.min(speechElapsed, speakingEstimate)
       } else {
@@ -297,7 +359,7 @@ export default function PlayerPage() {
                   <span>{audioError}</span>
                 </div>
                 <p className="text-sm text-orange-700 mt-2">
-                  Playback will continue, but audio may not be available. 
+                  Playback will continue, but audio may not be available.
                   Try <Link href="/settings" className="underline">adjusting settings</Link>.
                 </p>
               </CardContent>
