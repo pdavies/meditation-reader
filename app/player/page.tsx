@@ -9,13 +9,15 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
-import { formatDuration, calculateTotalDuration } from "@/lib/meditation-utils"
+import { formatDuration, calculateTotalDuration, visibleBlocks } from "@/lib/meditation-utils"
 
 
 export type MeditationBlock = {
   id: string
   content: string
   pauseAfter: number
+  // Hidden blocks stay in the script but are skipped entirely during playback
+  hidden?: boolean
 }
 
 export interface Meditation {
@@ -115,7 +117,10 @@ export default function PlayerPage() {
     // Load meditation data
     const stored = localStorage.getItem("meditations")
     if (stored) {
-      setMeditation(JSON.parse(stored).find((m: Meditation) => m.id === scriptId))
+      // Hidden blocks are dropped up front, so the rest of the player only ever
+      // sees (and indexes into) the blocks that will actually play.
+      const found: Meditation | undefined = JSON.parse(stored).find((m: Meditation) => m.id === scriptId)
+      setMeditation(found ? { ...found, blocks: visibleBlocks(found.blocks) } : null)
     } else {
       router.push("/")
     }

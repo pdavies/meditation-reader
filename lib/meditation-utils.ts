@@ -1,5 +1,9 @@
 import type { MeditationBlock } from "@/app/player/page"
 
+export function visibleBlocks(blocks: MeditationBlock[]): MeditationBlock[] {
+  return blocks.filter((b) => !b.hidden)
+}
+
 export function calculateSpeakingTime(blocks: MeditationBlock[]): number {
   return blocks.reduce((sum, b) => sum + b.content.length, 0) / 10
 }

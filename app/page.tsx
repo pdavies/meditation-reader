@@ -10,7 +10,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { Meditation } from "@/app/player/page"
-import { calculateTotalDuration, formatDuration } from "@/lib/meditation-utils"
+import { calculateTotalDuration, formatDuration, visibleBlocks } from "@/lib/meditation-utils"
 import {
   DndContext,
   closestCenter,
@@ -82,11 +82,11 @@ function SortableCard({ meditation, formatDate, onPlay, onEdit, onDelete }: Sort
           <div className="flex items-center gap-4 text-sm">
             <div className="flex items-center gap-1">
               <MessageSquare className="w-4 h-4 text-blue-600" />
-              <span>{meditation.blocks.length}</span>
+              <span>{visibleBlocks(meditation.blocks).length}</span>
             </div>
             <div className="flex items-center gap-1">
               <Clock className="w-4 h-4 text-green-600" />
-              <span>{formatDuration(calculateTotalDuration(meditation.blocks))}</span>
+              <span>{formatDuration(calculateTotalDuration(visibleBlocks(meditation.blocks)))}</span>
             </div>
           </div>
         </div>

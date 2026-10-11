@@ -6,11 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Plus, Save, Trash2, GripVertical } from "lucide-react"
+import { Plus, Save, Trash2, GripVertical, Eye, EyeOff } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Meditation, MeditationBlock } from "@/app/player/page"
-import { calculateSpeakingTime, calculatePauseTime, calculateTotalDuration, formatDuration } from "@/lib/meditation-utils"
+import { calculateSpeakingTime, calculatePauseTime, calculateTotalDuration, formatDuration, visibleBlocks } from "@/lib/meditation-utils"
 import {
   DndContext,
   closestCenter,
@@ -56,11 +56,13 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
     opacity: isDragging ? 0.5 : 1,
   };
 
+  const contentDim = block.hidden ? "opacity-50" : "";
+
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`border rounded-lg p-4 bg-white ${isDragging ? 'shadow-lg' : ''}`}
+      className={`border rounded-lg p-4 ${block.hidden ? 'bg-gray-50 border-dashed' : 'bg-white'} ${isDragging ? 'shadow-lg' : ''}`}
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
@@ -71,14 +73,27 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
           >
             <GripVertical className="w-4 h-4 text-gray-400" />
           </div>
-          <span className="text-sm font-medium">Say this...</span>
+          <span className={`text-sm font-medium ${contentDim}`}>
+            {block.hidden ? "Hidden (won't play)" : "Say this..."}
+          </span>
         </div>
-        <Button onClick={() => deleteBlock(block.id)} variant="ghost" size="sm">
-          <Trash2 className="w-4 h-4" />
-        </Button>
+        <div className="flex items-center">
+          <Button
+            onClick={() => updateBlock(block.id, { hidden: !block.hidden })}
+            variant="ghost"
+            size="sm"
+            title={block.hidden ? "Show block" : "Hide block"}
+            aria-pressed={!!block.hidden}
+          >
+            {block.hidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </Button>
+          <Button onClick={() => deleteBlock(block.id)} variant="ghost" size="sm">
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
 
-      <div className="space-y-3">
+      <div className={`space-y-3 ${contentDim}`}>
         <Textarea
           value={block.content}
           onChange={(e) => updateBlock(block.id, { content: e.target.value })}
@@ -113,6 +128,8 @@ export default function EditorPage() {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [blocks, setBlocks] = useState<MeditationBlock[]>([])
+  const playableBlocks = visibleBlocks(blocks)
+  const hasHiddenBlocks = playableBlocks.length < blocks.length
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -310,21 +327,29 @@ export default function EditorPage() {
                   <div className="flex justify-between">
                     <span>Approximate speaking time:</span>
                     <span className="font-medium">
-                      {formatDuration(calculateSpeakingTime(blocks))}
+                      {formatDuration(calculateSpeakingTime(playableBlocks))}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Pause time:</span>
                     <span className="font-medium">
-                      {formatDuration(calculatePauseTime(blocks))}
+                      {formatDuration(calculatePauseTime(playableBlocks))}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Approximate total time:</span>
                     <span className="font-medium">
-                      {formatDuration(calculateTotalDuration(blocks))}
+                      {formatDuration(calculateTotalDuration(playableBlocks))}
                     </span>
                   </div>
+                  {hasHiddenBlocks && (
+                    <div className="flex justify-between text-gray-500">
+                      <span>Including hidden blocks:</span>
+                      <span className="font-medium">
+                        {formatDuration(calculateTotalDuration(blocks))}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
