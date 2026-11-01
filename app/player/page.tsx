@@ -9,6 +9,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
+import { playCompletionBell, prepareCompletionBell } from "@/lib/completion-bell"
 import { formatDuration, calculateTotalDuration, visibleBlocks } from "@/lib/meditation-utils"
 
 
@@ -131,6 +132,10 @@ export default function PlayerPage() {
     }
   }, [router, audioService, scriptId])
 
+  useEffect(() => {
+    if (playState === "finished") void playCompletionBell()
+  }, [playState])
+
   // The only forward move through the script. Always resets the phase, so the
   // speaking effect owns the new block from its start.
   const goToNextBlock = useCallback(() => {
@@ -197,6 +202,7 @@ export default function PlayerPage() {
 
   // Controls only move state — the effects above react to it.
   const playFromBlock = (index: number) => {
+    prepareCompletionBell()
     setAudioError(null)
     setCurrentBlockIndex(index)
     setBlockPhase("speaking")
@@ -217,6 +223,7 @@ export default function PlayerPage() {
   const pauseMeditation = () => setPlayState("paused")
 
   const resumeMeditation = () => {
+    prepareCompletionBell()
     setAudioError(null)
     setPlayState("playing")
   }
