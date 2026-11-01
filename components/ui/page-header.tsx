@@ -1,89 +1,53 @@
 "use client"
 
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { ArrowLeft } from "lucide-react"
+import { ChevronLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ReactNode } from "react"
 
-type HeaderAction =
-  | {
-      type: "link"
-      href: string
-      label: string
-      icon?: ReactNode
-      variant?: React.ComponentProps<typeof Button>["variant"]
-      onClick?: never
-    }
-  | {
-      type: "button"
-      onClick: () => void
-      label: string
-      icon?: ReactNode
-      variant?: React.ComponentProps<typeof Button>["variant"]
-      href?: never
-    }
-
 interface PageHeaderProps {
   title: string
-  backHref?: string
-  backLabel?: string
-  actions?: HeaderAction[]
+  description?: string
+  // Small line under the title, e.g. step count or duration
+  subtitle?: ReactNode
+  back?: { href: string; label: string }
+  // Rendered at the right of the top bar. Prefer labelled controls.
+  actions?: ReactNode
   className?: string
 }
 
-export function PageHeader({
-  title,
-  backHref,
-  backLabel = "Back",
-  actions = [],
-  className,
-}: PageHeaderProps) {
+// Shared look for top-bar controls (text or icon), so every header matches.
+// The fill is visible at rest, since phones have no hover state to reveal it.
+export const headerActionClass =
+  "h-11 min-w-11 bg-accent px-4 text-base font-medium text-accent-foreground hover:bg-[color-mix(in_oklch,var(--accent),var(--primary)_15%)] [&_svg:not([class*='size-'])]:size-5"
+
+// Mobile-style header: a slim top bar (labelled back link + actions) with the
+// page title on its own line below, so long titles wrap instead of truncating.
+export function PageHeader({ title, description, subtitle, back, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 mb-8", className)}>
-      <div className="flex min-w-0 items-center gap-3">
-        {backHref && (
-          <Link href={backHref} className="shrink-0">
-            <Button variant="outline" className="sm:px-3 px-2">
-              <ArrowLeft className="w-4 h-4 sm:mr-2" />
-              <span className="hidden sm:inline">{backLabel}</span>
-            </Button>
+    <header className={cn("flex flex-col gap-1 pb-4", className)}>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        {back ? (
+          <Link
+            href={back.href}
+            className="-ml-2 inline-flex h-11 items-center gap-0.5 rounded-lg pr-2 text-base font-medium text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <ChevronLeft className="size-6" />
+            {back.label}
           </Link>
+        ) : (
+          <span />
         )}
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 truncate">{title}</h1>
+        {actions && <div className="flex items-center gap-1">{actions}</div>}
       </div>
-      {actions && actions.length > 0 && (
-        <div className="flex flex-nowrap items-center gap-2 sm:gap-3 shrink-0 justify-end">
-          {actions.map((action, idx) => {
-            const content = (
-              <>
-                {action.icon}
-                <span className="hidden sm:inline truncate">{action.label}</span>
-              </>
-            )
-            if (action.type === "link") {
-              return (
-                <Link key={idx} href={action.href} className="shrink-0">
-                  <Button variant={action.variant || "outline"} className="sm:px-3 px-2">
-                    {content}
-                  </Button>
-                </Link>
-              )
-            }
-            return (
-              <Button
-                key={idx}
-                onClick={action.onClick}
-                variant={action.variant || "outline"}
-                className="shrink-0 sm:px-3 px-2"
-              >
-                {content}
-              </Button>
-            )
-          })}
-        </div>
-      )}
-    </div>
+      {/* Inset by a card's border + padding, so the title lines up with the text
+          inside the cards and lists below it rather than with their outer edge */}
+      <div className="flex flex-col gap-1 px-[calc(1rem+1px)]">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-balance break-words">{title}</h1>
+        {description && <p className="text-base text-muted-foreground">{description}</p>}
+        {subtitle && <p className="text-sm text-muted-foreground tabular-nums">{subtitle}</p>}
+      </div>
+    </header>
   )
 }
 

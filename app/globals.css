@@ -44,25 +44,25 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --radius: 0.75rem;
+  --background: oklch(0.975 0.006 275);
+  --foreground: oklch(0.21 0.03 275);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.21 0.03 275);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.21 0.03 275);
+  --primary: oklch(0.5 0.2 277);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.015 275);
+  --secondary-foreground: oklch(0.3 0.08 277);
+  --muted: oklch(0.955 0.01 275);
+  --muted-foreground: oklch(0.5 0.03 275);
+  --accent: oklch(0.94 0.03 277);
+  --accent-foreground: oklch(0.38 0.15 277);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.91 0.012 275);
+  --input: oklch(0.88 0.015 275);
+  --ring: oklch(0.6 0.17 277);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -78,25 +78,29 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Dark palette. Applied by adding the "dark" class to <html>; a future theme
+   setting only needs to toggle that class. Components must take colors from
+   these tokens (bg-card, text-muted-foreground, ...) rather than fixed greys. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  color-scheme: dark;
+  --background: oklch(0.17 0.02 275);
+  --foreground: oklch(0.95 0.01 275);
+  --card: oklch(0.22 0.025 275);
+  --card-foreground: oklch(0.95 0.01 275);
+  --popover: oklch(0.22 0.025 275);
+  --popover-foreground: oklch(0.95 0.01 275);
+  --primary: oklch(0.7 0.14 277);
+  --primary-foreground: oklch(0.17 0.02 275);
+  --secondary: oklch(0.28 0.03 275);
+  --secondary-foreground: oklch(0.92 0.02 275);
+  --muted: oklch(0.26 0.025 275);
+  --muted-foreground: oklch(0.72 0.03 275);
+  --accent: oklch(0.3 0.06 277);
+  --accent-foreground: oklch(0.9 0.05 277);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.6 0.12 277);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -118,5 +122,34 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Native range inputs and checkboxes follow the theme */
+    accent-color: var(--primary);
+  }
+  /* Tailwind v4 no longer gives buttons a pointer cursor; links already have one */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Fades the bottom edge of a scrollable element while more content is below.
+   Driven by its own scroll position, so short content (no scroll timeline)
+   gets no fade, and the fade clears once scrolled to the end. */
+@property --scroll-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-fade-out {
+  0%, 92% { --scroll-fade: 2.5rem; }
+  100% { --scroll-fade: 0px; }
+}
+.scroll-fade {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-fade {
+    animation: scroll-fade-out linear both;
+    animation-timeline: scroll(self);
   }
 }

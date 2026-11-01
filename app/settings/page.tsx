@@ -123,22 +123,22 @@ export default function SettingsPage() {
 
   if (!settings) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="min-h-dvh flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading settings...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading settings...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="container mx-auto px-4 py-8">
+    <div className="min-h-dvh">
+      <div className="container mx-auto px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
         <PageHeader
+          className="max-w-2xl mx-auto"
           title="Settings"
-          backHref="/"
-          backLabel="Back to Library"
+          back={{ href: "/", label: "Scripts" }}
         />
 
         <div className="max-w-2xl mx-auto space-y-6">
@@ -149,8 +149,6 @@ export default function SettingsPage() {
                 {getCurrentBackendInfo()}
               </CardDescription>
             </CardHeader>
-            <CardContent>
-            </CardContent>
           </Card>
 
           <Card>
@@ -182,7 +180,7 @@ export default function SettingsPage() {
                     })}
                     className="w-full"
                   />
-                  <div className="flex justify-between text-xs text-gray-500">
+                  <div className="flex justify-between text-xs text-muted-foreground">
                     <span>0.5x</span>
                     <span>2.0x</span>
                   </div>
@@ -211,7 +209,7 @@ export default function SettingsPage() {
                     })}
                     className="w-full"
                   />
-                  <div className="flex justify-between text-xs text-gray-500">
+                  <div className="flex justify-between text-xs text-muted-foreground">
                     <span>0</span>
                     <span>2</span>
                   </div>
@@ -221,7 +219,7 @@ export default function SettingsPage() {
           </Card>
 
           {testResult && (
-            <Card className={`border-2 ${testResult.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
+            <Card className={`border-2 ${testResult.success ? 'border-green-200 bg-green-50 dark:border-green-400/30 dark:bg-green-950/40' : 'border-red-200 bg-red-50 dark:border-red-400/30 dark:bg-red-950/40'}`}>
               <CardContent>
                 <div className="flex items-center gap-2">
                   {testResult.success ? (
@@ -229,7 +227,7 @@ export default function SettingsPage() {
                   ) : (
                     <AlertCircle className="w-5 h-5 text-red-600" />
                   )}
-                  <span className={`font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                  <span className={`font-medium ${testResult.success ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
                     {testResult.message}
                   </span>
                 </div>
@@ -251,9 +249,9 @@ export default function SettingsPage() {
                   <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${openaiExpanded ? 'rotate-180' : ''}`} />
                 </CardTitle>
                 <CardDescription>
-                  <div className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                  <div className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg dark:bg-amber-950/40 dark:border-amber-400/30">
                     <TriangleAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                    <p className="text-sm text-amber-800">
+                    <p className="text-sm text-amber-800 dark:text-amber-200">
                       Use at your own risk. Requires an OpenAI API key and will incur charges on your OpenAI account. Never give your API key to any service you do not completely trust, including this one. Check OpenAI&apos;s terms to make sure you are allowed to use your key in this way.
                     </p>
                   </div>
@@ -274,7 +272,7 @@ export default function SettingsPage() {
                       onChange={(e) => setApiKey(e.target.value)}
                       className="font-mono text-sm"
                     />
-                    <span className="text-xs text-gray-500">Leave blank to switch back to browser speech synthesis</span>
+                    <span className="text-xs text-muted-foreground">Leave blank to switch back to browser speech synthesis</span>
                   </div>
                   <div className="flex gap-3">
                     <Button
@@ -307,7 +305,7 @@ export default function SettingsPage() {
                               }
                             }
                           })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-3 py-2 border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
                         >
                           <option value="gpt-4o-mini-tts">gpt-4o-mini-tts</option>
                           <option value="tts-1">tts-1</option>
@@ -329,7 +327,7 @@ export default function SettingsPage() {
                               }
                             }
                           })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-3 py-2 border border-input bg-background rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
                         >
                           <option value="alloy">Alloy</option>
                           <option value="echo">Echo</option>
@@ -365,7 +363,7 @@ export default function SettingsPage() {
                           })}
                           className="w-full"
                         />
-                        <div className="flex justify-between text-xs text-gray-500">
+                        <div className="flex justify-between text-xs text-muted-foreground">
                           <span>0.5x</span>
                           <span>2.0x</span>
                         </div>
@@ -382,24 +380,24 @@ export default function SettingsPage() {
                   </h3>
                   {cacheStats && (
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="text-center p-3 bg-gray-50 rounded-lg">
+                      <div className="text-center p-3 bg-muted rounded-lg">
                         <div className="text-2xl font-bold text-blue-600">{cacheStats.entryCount}</div>
-                        <div className="text-sm text-gray-600">Cached Files</div>
+                        <div className="text-sm text-muted-foreground">Cached Files</div>
                       </div>
 
-                      <div className="text-center p-3 bg-gray-50 rounded-lg">
+                      <div className="text-center p-3 bg-muted rounded-lg">
                         <div className="text-2xl font-bold text-green-600">{formatBytes(cacheStats.totalSize)}</div>
-                        <div className="text-sm text-gray-600">Used Space</div>
+                        <div className="text-sm text-muted-foreground">Used Space</div>
                       </div>
 
-                      <div className="text-center p-3 bg-gray-50 rounded-lg">
+                      <div className="text-center p-3 bg-muted rounded-lg">
                         <div className="text-2xl font-bold text-purple-600">{formatBytes(cacheStats.maxSize)}</div>
-                        <div className="text-sm text-gray-600">Max Space</div>
+                        <div className="text-sm text-muted-foreground">Max Space</div>
                       </div>
 
-                      <div className="text-center p-3 bg-gray-50 rounded-lg">
+                      <div className="text-center p-3 bg-muted rounded-lg">
                         <div className="text-2xl font-bold text-orange-600">{cacheStats.utilizationPercent.toFixed(1)}%</div>
-                        <div className="text-sm text-gray-600">Utilization</div>
+                        <div className="text-sm text-muted-foreground">Utilization</div>
                       </div>
                     </div>
                   )}
