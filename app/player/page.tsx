@@ -1,15 +1,14 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { PageHeader } from "@/components/ui/page-header"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { PageHeader, headerActionClass } from "@/components/ui/page-header"
 import { Progress } from "@/components/ui/progress"
-import { Pause, Play, SkipForward, Square, AlertCircle, Settings, Edit } from "lucide-react"
+import { Pause, Play, SkipForward, Square, AlertCircle, SquarePen } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { AudioService } from "@/lib/audio-service"
-import { formatDuration, calculateTotalDuration, visibleBlocks } from "@/lib/meditation-utils"
+import { formatDuration, formatApproxMinutes, calculateTotalDuration, visibleBlocks } from "@/lib/meditation-utils"
 
 
 export type MeditationBlock = {
@@ -48,7 +47,7 @@ export default function PlayerPage() {
   // re-runs even if the index and phase happen to be unchanged.
   const [restartCount, setRestartCount] = useState(0)
 
-  const blockRefs = useRef<(HTMLDivElement | null)[]>([])
+  const blockRefs = useRef<(HTMLButtonElement | null)[]>([])
   const overviewScrollRef = useRef<HTMLDivElement | null>(null)
   const wakeLockRef = useRef<WakeLockSentinel | null>(null)
 
@@ -106,8 +105,8 @@ export default function PlayerPage() {
     const container = overviewScrollRef.current
     if (!el || !container) return
 
-    const elTop = el.offsetTop - container.offsetTop
-    container.scrollTo({ top: elTop, behavior: 'smooth' })
+    // The container is the offsetParent, so offsetTop is relative to it
+    container.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' })
   }, [currentBlockIndex])
 
   const blockDurations = meditation?.blocks.map((b) => calculateTotalDuration([b])) || []
@@ -256,170 +255,144 @@ export default function PlayerPage() {
 
   if (!meditation) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="flex min-h-dvh items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading script...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading script...</p>
         </div>
       </div>
     )
   }
 
   const currentBlock = meditation.blocks[currentBlockIndex]
+  const isActive = playState === "playing" || playState === "paused"
+  const stepCount = meditation.blocks.length
+
+  const mainControl =
+    playState === "playing"
+      ? { label: "Pause", icon: <Pause className="size-7 fill-current" />, onClick: pauseMeditation }
+      : playState === "paused"
+        ? { label: "Resume", icon: <Play className="size-7 translate-x-0.5 fill-current" />, onClick: resumeMeditation }
+        : { label: playState === "finished" ? "Play again" : "Play", icon: <Play className="size-7 translate-x-0.5 fill-current" />, onClick: startMeditation }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="container mx-auto px-4 py-8">
+    <div className="flex h-dvh flex-col">
+      <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <PageHeader
           title={meditation.title}
-          backHref="/"
-          backLabel="Back"
-          actions={[
-            {
-              type: "link",
-              href: `/editor?id=${meditation.id}`,
-              label: "Edit",
-              icon: <Edit className="w-4 h-4 sm:mr-2" />,
-              variant: "outline"
-            },
-            {
-            type: "link",
-            href: "/settings",
-            label: "Settings",
-            icon: <Settings className="w-4 h-4 sm:mr-2" />,
-            variant: "outline"
-          }]}
+          subtitle={
+            isActive
+              ? `Step ${currentBlockIndex + 1} of ${stepCount}`
+              : `${playState === "finished" ? "Finished · " : ""}${formatApproxMinutes(totalEstimatedDuration)} · ${stepCount} ${stepCount === 1 ? "step" : "steps"}`
+          }
+          back={{ href: "/", label: "Scripts" }}
+          actions={
+            <Button asChild variant="ghost" className={headerActionClass}>
+              <Link href={`/editor?id=${meditation.id}`}>
+                <SquarePen />
+                Edit
+              </Link>
+            </Button>
+          }
         />
 
-        <div className="max-w-2xl mx-auto">
-          {/* Audio Error Alert */}
-          {audioError && (
-            <Card className="mb-6 border-orange-200 bg-orange-50">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-2 text-orange-800">
-                  <AlertCircle className="w-5 h-5" />
-                  <span className="font-medium">Audio Issue:</span>
-                  <span>{audioError}</span>
-                </div>
-                <p className="text-sm text-orange-700 mt-2">
-                  Playback will continue, but audio may not be available. 
-                  Try <Link href="/settings" className="underline">adjusting settings</Link>.
-                </p>
-              </CardContent>
-            </Card>
-          )}
+        {audioError && (
+          <div className="mb-3 rounded-xl border border-orange-300/60 bg-orange-50 p-3 text-sm text-orange-900 dark:border-orange-400/30 dark:bg-orange-950/40 dark:text-orange-200">
+            <div className="flex items-center gap-2 font-medium">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>Audio issue: {audioError}</span>
+            </div>
+            <p className="mt-1">
+              Playback will continue, but audio may not be available.
+              Try <Link href="/settings" className="underline">adjusting settings</Link>.
+            </p>
+          </div>
+        )}
 
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle className="text-center">
-                {playState === "finished"
-                  ? "Meditation Complete"
-                  : playState === "playing"
-                    ? "Now Playing"
-                    : playState === "paused"
-                      ? "Paused"
-                      : "Ready to Begin"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="text-center">
-                <div className="text-6xl font-light text-gray-600 mb-2">
-                  {pauseTimeRemaining > 0 ? formatDuration(pauseTimeRemaining) : ""}
-                </div>
-                <div className="text-lg text-gray-700 min-h-[2rem]">
-                  {playState === "finished" ? (
-                    <span className="text-green-600 font-medium">Complete 🧘‍♀️</span>
-                  ) : currentBlock ? (
-                    <span className="italic">{currentBlock.content}</span>
-                  ) : (
-                    <span>Press play to begin</span>
-                  )}
-                </div>
-              </div>
+        {/* The current block, with the time that goes with it: its pause counting
+            down, or (faded) the pause still to come while it is being spoken.
+            It grows to fit long text, shrinking only as far as the step list's
+            minimum height allows; past that the text scrolls. */}
+        {isActive && currentBlock && (
+          <div className="mb-3 flex gap-4 rounded-2xl border bg-card px-4 py-3">
+            <p className="scroll-fade min-w-0 flex-1 overflow-y-auto text-lg leading-relaxed" aria-live="polite">
+              {currentBlock.content}
+            </p>
+            {(blockPhase === "paused" || currentBlock.pauseAfter > 0) && (
+              <span className="flex shrink-0 flex-col items-end self-start">
+                <span
+                  className={`text-4xl font-light tabular-nums ${blockPhase === "paused" && playState === "playing" ? "text-foreground" : "text-muted-foreground/60"}`}
+                  aria-label={blockPhase === "paused" ? `${pauseTimeRemaining} seconds of pause left` : `${currentBlock.pauseAfter} second pause to follow`}
+                >
+                  {formatDuration(blockPhase === "paused" ? pauseTimeRemaining : currentBlock.pauseAfter)}
+                </span>
+                {playState === "paused" && <span className="text-sm text-muted-foreground">Paused</span>}
+              </span>
+            )}
+          </div>
+        )}
 
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm text-gray-600">
-                  <span>Progress</span>
-                </div>
-                <Progress value={getProgress()} className="h-2" />
-              </div>
-
-              <div className="flex justify-center gap-4">
-                {playState !== "playing" && playState !== "paused" && (
-                  <Button onClick={startMeditation} size="lg" className="px-8">
-                    <Play className="w-5 h-5 mr-2" />
-                    Play{playState === "finished" && " Again"}
-                  </Button>
-                )}
-
-                {playState === "playing" && (
-                  <>
-                    <Button onClick={pauseMeditation} variant="outline" size="lg">
-                      <Pause className="w-5 h-5 mr-2" />
-                      Pause
-                    </Button>
-                    <Button onClick={skipToNext} variant="outline" size="lg">
-                      <SkipForward className="w-5 h-5 mr-2" />
-                      Skip
-                    </Button>
-                  </>
-                )}
-
-                {playState === "paused" && (
-                  <Button onClick={resumeMeditation} size="lg" className="px-8">
-                    <Play className="w-5 h-5 mr-2" />
-                    Resume
-                  </Button>
-                )}
-
-                {(playState === "playing" || playState === "paused") && (
-                  <Button onClick={stopMeditation} variant="destructive" size="lg">
-                    <Square className="w-5 h-5 mr-2" />
-                    Stop
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="h-96 flex flex-col">
-            <CardHeader className="pb-4 flex-shrink-0">
-              <CardTitle>Overview</CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1 overflow-hidden pb-6">
-              <div
-                ref={overviewScrollRef}
-                className="h-full overflow-y-auto space-y-3 pr-2 pb-4"
-              >
-                {meditation.blocks.map((block, index) => (
-                  <div
-                    key={block.id}
+        {/* Free-scrolling script. Tap any step to play from there. */}
+        <div ref={overviewScrollRef} className="relative -mx-1 min-h-28 flex-1 overflow-y-auto px-1 pb-4">
+          <ol className="flex flex-col gap-2">
+            {meditation.blocks.map((block, index) => {
+              const isCurrent = index === currentBlockIndex && isActive
+              return (
+                <li key={block.id}>
+                  <button
                     ref={(el) => { blockRefs.current[index] = el }}
-                    className={`p-3 rounded-lg border ${
-                      index === currentBlockIndex && playState !== "idle" && playState !== "finished"
-                        ? "bg-blue-50 border-blue-200"
-                        : "bg-gray-50"
+                    onClick={() => jumpToBlock(index)}
+                    aria-current={isCurrent ? "step" : undefined}
+                    className={`grid w-full grid-cols-[1.5rem_1fr_auto] items-baseline gap-2 rounded-xl border px-4 py-3 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+                      isCurrent
+                        ? "border-primary/40 bg-accent text-accent-foreground"
+                        : "border-transparent bg-card/60 hover:bg-card"
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => jumpToBlock(index)}
-                        className="flex-shrink-0 w-5 h-5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-600 flex items-center justify-center transition-colors"
-                        title={`Play from block ${index + 1}`}
-                      >
-                        <Play className="w-3 h-3 ml-0.5" />
-                      </button>
-                      <span className="text-sm font-medium text-gray-500">{index + 1}.</span>
-                      <span className="text-sm text-gray-700 italic">{block.content}</span>
-                      {block.pauseAfter > 0 && (
-                        <span className="text-sm text-gray-400 ml-auto">{formatDuration(block.pauseAfter)}</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                    <span className={`text-sm tabular-nums ${isCurrent ? "font-semibold" : "text-muted-foreground"}`}>{index + 1}</span>
+                    <span className={`text-base leading-relaxed ${isCurrent ? "font-medium" : ""}`}>{block.content}</span>
+                    <span className="text-sm tabular-nums text-muted-foreground">
+                      {block.pauseAfter > 0 ? formatDuration(block.pauseAfter) : ""}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      </div>
+
+      <div className="border-t bg-card pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pt-3">
+          {/* Durations are estimates, so the bar shows proportion only, no times */}
+          <Progress value={getProgress()} className="h-1.5" aria-label="Overall progress (estimated)" />
+          <div className="grid grid-cols-3 items-center">
+            <Button
+              variant="ghost"
+              onClick={stopMeditation}
+              disabled={!isActive}
+              className="h-auto flex-col gap-1 justify-self-start px-3 py-1.5 text-xs text-muted-foreground"
+            >
+              <Square className="size-5" />
+              Stop
+            </Button>
+            <Button
+              onClick={mainControl.onClick}
+              className="size-16 justify-self-center rounded-full [&_svg:not([class*='size-'])]:size-7"
+              aria-label={mainControl.label}
+            >
+              {mainControl.icon}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={skipToNext}
+              disabled={!isActive}
+              className="h-auto flex-col gap-1 justify-self-end px-3 py-1.5 text-xs text-muted-foreground"
+            >
+              <SkipForward className="size-5" />
+              Skip
+            </Button>
+          </div>
         </div>
       </div>
     </div>

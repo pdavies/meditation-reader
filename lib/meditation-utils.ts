@@ -21,3 +21,8 @@ export function formatDuration(seconds: number): string {
   const secs = Math.floor(seconds % 60)
   return `${mins}:${secs.toString().padStart(2, "0")}`
 }
+
+// For estimates, where showing seconds would suggest false precision
+export function formatApproxMinutes(seconds: number): string {
+  return `~${Math.max(1, Math.round(seconds / 60))} min`
+}

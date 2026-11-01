@@ -18,6 +18,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
+  // Lets fixed bottom bars pad themselves clear of the home indicator via env(safe-area-inset-*)
+  viewportFit: "cover",
   themeColor: "#4f46e5",
 };
 

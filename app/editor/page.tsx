@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
+import { Sheet } from "@/components/ui/sheet"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -62,16 +63,17 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`border rounded-lg p-4 ${block.hidden ? 'bg-gray-50 border-dashed' : 'bg-white'} ${isDragging ? 'shadow-lg' : ''}`}
+      className={`border rounded-xl p-4 ${block.hidden ? 'bg-muted border-dashed' : 'bg-card'} ${isDragging ? 'shadow-lg' : ''}`}
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <div
             {...attributes}
             {...listeners}
-            className="cursor-grab active:cursor-grabbing p-1 hover:bg-gray-100 rounded touch-none select-none"
+            className="-ml-2 grid size-10 cursor-grab place-items-center rounded-lg hover:bg-muted active:cursor-grabbing touch-none select-none"
+            aria-label="Drag to reorder"
           >
-            <GripVertical className="w-4 h-4 text-gray-400" />
+            <GripVertical className="size-5 text-muted-foreground" />
           </div>
           <span className={`text-sm font-medium ${contentDim}`}>
             {block.hidden ? "Hidden (won't play)" : "Say this..."}
@@ -81,13 +83,15 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
           <Button
             onClick={() => updateBlock(block.id, { hidden: !block.hidden })}
             variant="ghost"
-            size="sm"
+            size="icon"
+            className="size-10"
             title={block.hidden ? "Show block" : "Hide block"}
+            aria-label={block.hidden ? "Show block" : "Hide block"}
             aria-pressed={!!block.hidden}
           >
             {block.hidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </Button>
-          <Button onClick={() => deleteBlock(block.id)} variant="ghost" size="sm">
+          <Button onClick={() => deleteBlock(block.id)} variant="ghost" size="icon" className="size-10" title="Delete block" aria-label="Delete block">
             <Trash2 className="w-4 h-4" />
           </Button>
         </div>
@@ -101,7 +105,7 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
           rows={3}
         />
         <div className="flex items-center gap-4">
-          <Label className="text-sm text-gray-600 whitespace-nowrap">Then pause for</Label>
+          <Label className="text-sm text-muted-foreground whitespace-nowrap">Then pause for</Label>
           <Input
             type="number"
             value={block.pauseAfter}
@@ -112,7 +116,7 @@ function SortableItem({ block, updateBlock, deleteBlock }: SortableItemProps) {
             max="3600"
             className="w-24"
           />
-          <span className="text-sm text-gray-600">
+          <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">
             s ({formatDuration(block.pauseAfter)})
           </span>
         </div>
@@ -128,6 +132,7 @@ export default function EditorPage() {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [blocks, setBlocks] = useState<MeditationBlock[]>([])
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const playableBlocks = visibleBlocks(blocks)
   const hasHiddenBlocks = playableBlocks.length < blocks.length
 
@@ -221,20 +226,28 @@ export default function EditorPage() {
       existingMeditations.push(meditation)
       localStorage.setItem("meditations", JSON.stringify(existingMeditations))
     }
+    router.push(scriptId ? `/player?id=${scriptId}` : "/")
+  }
+
+  const deleteMeditation = () => {
+    const existingMeditations = JSON.parse(localStorage.getItem("meditations") || "[]")
+    localStorage.setItem(
+      "meditations",
+      JSON.stringify(existingMeditations.filter((m: Meditation) => m.id !== scriptId)),
+    )
     router.push("/")
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="container mx-auto px-4 py-8">
+    <div className="min-h-dvh">
+      <div className="mx-auto max-w-2xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-32">
         <PageHeader
-          title={scriptId ? `Edit ${title}` : "Script Editor"}
-          backHref="/"
-          backLabel="Back to Home"
+          title={scriptId ? "Edit script" : "New script"}
+          back={scriptId ? { href: `/player?id=${scriptId}`, label: "Back" } : { href: "/", label: "Scripts" }}
         />
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
+        <div className="flex flex-col gap-6">
+          <div className="space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle>Script Details</CardTitle>
@@ -268,9 +281,9 @@ export default function EditorPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {blocks.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
+                  <div className="text-center py-8 text-muted-foreground">
                     <Plus className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>Click the button below to get started.</p>
+                    <p>Add your first block to get started.</p>
                   </div>
                 ) : (
                   <DndContext
@@ -296,9 +309,9 @@ export default function EditorPage() {
                   </DndContext>
                 )}
                 <div className="flex gap-2">
-                  <Button onClick={addBlock} size="sm">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add
+                  <Button onClick={addBlock} variant="secondary" className="h-11">
+                    <Plus className="w-4 h-4" />
+                    Add block
                   </Button>
                 </div>
               </CardContent>
@@ -306,18 +319,6 @@ export default function EditorPage() {
           </div>
 
           <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button onClick={saveMeditation} className="w-full">
-                  <Save className="w-4 h-4 mr-2" />
-                  Save
-                </Button>
-              </CardContent>
-            </Card>
-
             <Card>
               <CardHeader>
                 <CardTitle>Script Summary</CardTitle>
@@ -343,7 +344,7 @@ export default function EditorPage() {
                     </span>
                   </div>
                   {hasHiddenBlocks && (
-                    <div className="flex justify-between text-gray-500">
+                    <div className="flex justify-between text-muted-foreground">
                       <span>Including hidden blocks:</span>
                       <span className="font-medium">
                         {formatDuration(calculateTotalDuration(blocks))}
@@ -353,8 +354,39 @@ export default function EditorPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {scriptId && (
+              <Button onClick={() => setConfirmingDelete(true)} variant="destructive" size="sm">
+                <Trash2 />
+                Delete script
+              </Button>
+            )}
           </div>
         </div>
+      </div>
+
+      <Sheet open={confirmingDelete} onClose={() => setConfirmingDelete(false)} title="Delete this script?" showTitle>
+        <div className="flex flex-col gap-5 px-5 pb-2">
+          <p className="text-muted-foreground">
+            &ldquo;{title.trim() || "Untitled"}&rdquo; will be removed permanently.
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" className="h-11" onClick={() => setConfirmingDelete(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" className="h-11" onClick={deleteMeditation}>
+              <Trash2 />
+              Delete script
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+
+      <div className="fixed inset-x-0 bottom-0 bg-gradient-to-t from-background from-60% to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <Button onClick={saveMeditation} size="lg" className="mx-auto flex h-12 w-full max-w-[calc(var(--container-2xl)-2rem)] text-base">
+          <Save className="size-5" />
+          Save script
+        </Button>
       </div>
     </div>
   )
